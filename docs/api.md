@@ -46,6 +46,19 @@ list responses; participants with status `removed` or `left` are excluded from l
 | POST | `/auth/refresh` | `{refresh_token}` → `TokenOut` (rotates; reusing a revoked token revokes every session of that user) |
 | POST | `/auth/logout` | `{refresh_token}` → 204 |
 
+## Leads (public, no auth)
+
+| Method | Path | Notes |
+|--------|------|-------|
+| POST | `/leads` | `{name (1–80), email, vehicle: car\|bike\|both, city? (≤80), message? (≤1000), consent: true, website: ""}` → 201 `{"ok": true}`, also for a known email (the row is updated). `website` is a honeypot: non-empty returns 201 and stores nothing. 400 validation, 413 body over 8 KiB, 429 after 20/hour per IP |
+
+There is no read endpoint. The owner lists leads directly in Postgres:
+
+```sql
+SELECT created_at, updated_at, name, email, vehicle, city, message
+FROM leads ORDER BY created_at DESC;
+```
+
 ## Users
 
 | Method | Path | Notes |
@@ -112,7 +125,7 @@ list responses; participants with status `removed` or `left` are excluded from l
 
 ## WebSockets
 
-Pass the access token as `?token=`. Server sends a ping every 25 s; clients may also send `{"type":"ping"}` and get `{"type":"pong"}`.
+Pass the access token as `Authorization: Bearer <token>`. `?token=` is still accepted for older APKs. Server sends a ping every 25 s; clients may also send `{"type":"ping"}` and get `{"type":"pong"}`.
 
 ### `/ws/rides/{ride_id}` (participants only; 403 otherwise)
 

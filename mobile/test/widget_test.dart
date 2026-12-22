@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ridex/services/location_service.dart';
 import 'package:ridex/shared/ui/ui.dart';
 
 Widget _host(Widget child, Brightness b) => MaterialApp(
@@ -37,6 +39,22 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('tracking asks for notification permission', (tester) async {
+    const channel = MethodChannel('flutter.baseflow.com/permissions/methods');
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
+        (call) async {
+      calls.add('${call.method} ${call.arguments}');
+      return <int, int>{17: 1}; // notification: granted
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null));
+
+    await LocationService().requestNotificationPermission();
+
+    expect(calls, ['requestPermissions [17]']);
+  });
 
   test('palette meets basic contrast expectations', () {
     final light = RxPalette.of(Brightness.light);

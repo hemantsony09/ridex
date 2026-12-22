@@ -190,3 +190,26 @@ func TestMakeThumbnail(t *testing.T) {
 		t.Fatal("garbage decoded")
 	}
 }
+
+func TestNormalizeLead(t *testing.T) {
+	ok := Lead{Name: " Asha ", Email: " Asha@Example.COM ", Vehicle: "both", Consent: true}
+	got, err := normalizeLead(ok)
+	if err != nil || got.Name != "Asha" || got.Email != "asha@example.com" {
+		t.Fatalf("got %+v %v", got, err)
+	}
+	for name, mutate := range map[string]func(*Lead){
+		"consent": func(l *Lead) { l.Consent = false },
+		"email":   func(l *Lead) { l.Email = "nope" },
+		"name":    func(l *Lead) { l.Name = "  " },
+		"vehicle": func(l *Lead) { l.Vehicle = "truck" },
+		"city":    func(l *Lead) { l.City = strings.Repeat("a", 81) },
+		"message": func(l *Lead) { l.Message = strings.Repeat("a", 1001) },
+		"nul":     func(l *Lead) { l.Message = "a\x00b" },
+	} {
+		in := ok
+		mutate(&in)
+		if _, err := normalizeLead(in); err == nil {
+			t.Errorf("bad %s accepted", name)
+		}
+	}
+}

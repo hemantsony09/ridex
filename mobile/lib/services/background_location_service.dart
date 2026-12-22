@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../data/api/api_client.dart';
 import '../data/api/rides_repository.dart';
 import '../data/api/shares_repository.dart';
 import '../data/local/location_buffer.dart';
@@ -50,6 +51,7 @@ class BackgroundLocationService {
 
   StreamSubscription<Position>? _sub;
   Timer? _syncTimer;
+  Timer? _shareExpiry;
   String? _activeRideId;
   String? _activeShareId;
   String _participantStatus = 'riding';
@@ -89,8 +91,14 @@ class BackgroundLocationService {
   Future<bool> startForShare({
     required String shareId,
     LocationShareWsSession? ws,
+    DateTime? expiresAt,
   }) async {
     _activeShareId = shareId;
+    // Stops on time even when offline; [reconcile] is authoritative otherwise.
+    _shareExpiry?.cancel();
+    _shareExpiry = expiresAt == null
+        ? null
+        : Timer(expiresAt.difference(DateTime.now()), stopShare);
     if (ws != null) _shareWs = ws;
     return _ensureStream();
   }
@@ -113,6 +121,7 @@ class BackgroundLocationService {
 
   Future<void> stopShare() async {
     final ws = _shareWs;
+    _shareExpiry?.cancel();
     _activeShareId = null;
     _shareWs = null;
     await ws?.disconnect();
@@ -122,6 +131,7 @@ class BackgroundLocationService {
 
   Future<void> stopAll() async {
     final shareWs = _shareWs;
+    _shareExpiry?.cancel();
     _activeRideId = null;
     _activeShareId = null;
     _rideWs = null;
@@ -129,6 +139,34 @@ class BackgroundLocationService {
     await shareWs?.disconnect();
     await _stopStream();
     _publish();
+  }
+
+  /// Stops tracking that the server has ended (drive over, left or removed,
+  /// share expired or stopped), whether or not any screen heard about it.
+  Future<void> reconcile() async {
+    final rideId = _activeRideId;
+    if (rideId != null) {
+      var over = false;
+      try {
+        final ride = await _rides.getRide(rideId);
+        over = ride.isOver || !ride.isParticipant;
+      } on ApiException catch (e) {
+        over = e.statusCode == 403 || e.statusCode == 404;
+      } catch (e) {
+        debugPrint('BackgroundLocationService ride check: $e');
+      }
+      if (over && _activeRideId == rideId) await stopRide();
+    }
+    final shareId = _activeShareId;
+    if (shareId != null) {
+      try {
+        final list = await _shares.listShares();
+        final live = list.mine.any((s) => s.id == shareId && s.isActive);
+        if (!live && _activeShareId == shareId) await stopShare();
+      } catch (e) {
+        debugPrint('BackgroundLocationService share check: $e');
+      }
+    }
   }
 
   Future<bool> _ensureStream() async {
@@ -144,13 +182,16 @@ class BackgroundLocationService {
       _publish(permissionDenied: true);
       return false;
     }
-    _sub = _location.getPositionStream().listen(
+    _sub ??= _location.getPositionStream().listen(
           _onPosition,
           onError: (Object e) =>
               debugPrint('BackgroundLocationService GPS: $e'),
         );
     _syncTimer?.cancel();
-    _syncTimer = Timer.periodic(const Duration(seconds: 6), (_) => flush());
+    _syncTimer = Timer.periodic(const Duration(seconds: 6), (timer) {
+      flush();
+      if (timer.tick % 5 == 0) reconcile(); // every 30s
+    });
     _publish();
     return true;
   }

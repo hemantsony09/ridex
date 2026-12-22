@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import Contours from '../components/Contours.astro';
+---
+<Base title="Early Access and Contact | RIDEX" description="Join the RIDEX early-access list for car and motorcycle group rides, or send us a question about the Android app." path="/contact.html" crumbs={[['Early access', '/contact.html']]}>
+  <script is:inline slot="head" src="/lead.js" defer></script>
+  <div class="entry">
+    <div class="entry-side">
+      <Contours seed={2} />
+      <div>
+        <p class="kicker">Entry form</p>
+        <h1 class="display">Early <em>access</em></h1>
+        <p class="lead">The Android app is not publicly available yet. Leave your details, or just ask us a question.</p>
+        <ul class="ticks">
+          <li>No account needed to send this form</li>
+          <li>We use your details to reply and to tell you about early access</li>
+          <li>Sending again with the same email replaces what you sent before</li>
+        </ul>
+      </div>
+    </div>
+    <div class="entry-main">
+      <noscript><p class="notice">JavaScript is required to send this form.</p></noscript>
+      <div id="lead-done" class="notice success" role="status" tabindex="-1" hidden>Thank you. We have received your details.</div>
+      <form id="lead-form" class="form" method="post">
+        <div class="pair">
+          <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" maxlength="80" required></div>
+          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+        </div>
+        <fieldset class="field">
+          <legend>You ride or drive</legend>
+          <div class="segments">
+            {[['car', 'Car'], ['bike', 'Motorcycle'], ['both', 'Both']].map(([value, label]) => (
+              <label><input type="radio" id={`vehicle-${value}`} name="vehicle" value={value} required><span>{label}</span></label>
+            ))}
+          </div>
+        </fieldset>
+        <div class="field"><label for="city">City <small>(optional)</small></label><input id="city" name="city" autocomplete="address-level2" maxlength="80"></div>
+        <div class="field"><label for="message">Message <small>(optional)</small></label><textarea id="message" name="message" rows="4" maxlength="1000"></textarea></div>
+        <div class="trap" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+        <div class="field check"><input id="consent" name="consent" type="checkbox" required><label for="consent">I agree that RIDEX may store these details and contact me about the app, as described in the <a href="/privacy.html#contact-form">Privacy Policy</a>.</label></div>
+        <p class="error" role="alert" hidden></p>
+        <button type="submit" class="button wide">Send</button>
+      </form>
+    </div>
+  </div>
+</Base>

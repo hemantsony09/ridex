@@ -137,6 +137,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
+    // End live shares while the session is still valid. Best effort: being
+    // offline must not block signing out.
+    try {
+      await _ref
+          .read(sharesRepositoryProvider)
+          .stopMyShares()
+          .timeout(const Duration(seconds: 5));
+    } catch (e) {
+      debugPrint('Logout: could not end location share: $e');
+    }
+    // Read after the calls above, which may have rotated the refresh token.
     final refresh = await _store.readRefreshToken();
     try {
       if (refresh != null) await _repo.logout(refresh);

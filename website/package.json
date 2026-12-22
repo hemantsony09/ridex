@@ -1,0 +1,16 @@
+{
+  "name": "ridex-website",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "node --test tests/lead.test.js tests/dist.test.js"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/jost": "^5.3.1",
+    "astro": "^7.3.8",
+    "three": "^0.188.0"
+  }
+}

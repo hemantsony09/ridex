@@ -83,7 +83,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             ),
             RxFormSection(
               header: 'Bio',
-              footer: 'Up to 280 characters. Shown to friends.',
+              footer: 'Up to 280 characters. Shown on your profile.',
               children: [
                 RxFormField(
                   controller: _bio,

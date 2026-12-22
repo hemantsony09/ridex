@@ -42,6 +42,7 @@ class _AppShellState extends ConsumerState<AppShell>
     if (state == AppLifecycleState.resumed) {
       // Push anything buffered while backgrounded/offline.
       unawaited(ref.read(backgroundLocationServiceProvider).flush());
+      unawaited(ref.read(backgroundLocationServiceProvider).reconcile());
       ref.invalidate(friendRequestsProvider);
     }
   }
@@ -55,7 +56,8 @@ class _AppShellState extends ConsumerState<AppShell>
       if (active != null && bg.activeShareId == null) {
         final ws = LocationShareWsSession(tokenProvider: tokens.readAccessToken);
         await ws.connect(onMessage: (_) {});
-        final ok = await bg.startForShare(shareId: active.id, ws: ws);
+        final ok = await bg.startForShare(
+            shareId: active.id, ws: ws, expiresAt: active.expiresAt);
         if (!ok) await ws.disconnect();
       }
     } catch (_) {}

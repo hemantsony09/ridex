@@ -23,9 +23,8 @@ class ApiConfig {
     return uri.replace(scheme: scheme).toString().replaceAll(RegExp(r'/$'), '');
   }
 
-  static String rideWsUrl(String rideId, String accessToken) =>
-      '$wsBaseUrl/ws/rides/$rideId?token=${Uri.encodeQueryComponent(accessToken)}';
+  // The access token goes in the Authorization header, never in the URL.
+  static String rideWsUrl(String rideId) => '$wsBaseUrl/ws/rides/$rideId';
 
-  static String locationShareWsUrl(String accessToken) =>
-      '$wsBaseUrl/ws/location-shares?token=${Uri.encodeQueryComponent(accessToken)}';
+  static String get locationShareWsUrl => '$wsBaseUrl/ws/location-shares';
 }
