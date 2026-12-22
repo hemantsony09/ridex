@@ -95,14 +95,18 @@ func (s *Svc) Register(ctx context.Context, ip, email, username, password, displ
 
 // Login checks credentials. ip is used for brute-force limiting ("" skips it).
 func (s *Svc) Login(ctx context.Context, ip, email, password string) (TokenOut, error) {
-	email = strings.ToLower(strings.TrimSpace(email))
+	// Validate before the limiter: the email becomes part of an in-memory key.
+	email, err := NormalizeEmail(email)
+	if err != nil {
+		return TokenOut{}, err
+	}
 	key := ip + "|" + email
 	if ip != "" && !s.login.Allow(key) {
 		return TokenOut{}, errTooManyAttempts
 	}
 	var u User
 	var hash string
-	err := s.DB.QueryRow(ctx, `
+	err = s.DB.QueryRow(ctx, `
 		SELECT id, email, username, display_name, avatar_path, bio, created_at, password_hash
 		FROM users WHERE email=$1 AND deleted_at IS NULL`, email,
 	).Scan(&u.ID, &u.Email, &u.Username, &u.DisplayName, &u.AvatarPath, &u.Bio, &u.CreatedAt, &hash)

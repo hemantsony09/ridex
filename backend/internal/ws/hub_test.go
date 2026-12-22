@@ -113,3 +113,33 @@ func TestSlowClientIsDropped(t *testing.T) {
 		t.Fatal("slow client not closed")
 	}
 }
+
+func TestDisconnectClosesOnlyThatUserAfterFlushing(t *testing.T) {
+	h := NewHub()
+	goneConn, stayConn := newFakeConn(), newFakeConn()
+	gone, stay := NewClient(goneConn), NewClient(stayConn)
+	defer stay.Close()
+	gone.UserID, stay.UserID = "gone", "stay"
+	h.Join("room", gone)
+	h.Join("room", stay)
+
+	h.Broadcast("room", map[string]string{"type": "participant_removed"})
+	h.Disconnect("gone", "room")
+
+	select {
+	case <-gone.Done():
+	case <-time.After(3 * time.Second):
+		t.Fatal("removed user's socket not closed")
+	}
+	if goneConn.count() != 2 { // the notice, then the close frame
+		t.Fatalf("got %d frames, want 2", goneConn.count())
+	}
+	if h.RoomSize("room") != 1 {
+		t.Fatalf("room size = %d, want 1", h.RoomSize("room"))
+	}
+	select {
+	case <-stay.Done():
+		t.Fatal("other user disconnected")
+	default:
+	}
+}

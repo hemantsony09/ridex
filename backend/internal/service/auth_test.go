@@ -1,12 +1,17 @@
 package service
 
 import (
+	"context"
+	"errors"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/lakhansoni126/ridex/backend/internal/config"
+	"github.com/lakhansoni126/ridex/backend/internal/httpx"
 )
 
 func testSvc() *Svc {
@@ -93,5 +98,30 @@ func TestConfigValidateProduction(t *testing.T) {
 	}
 	if (config.Config{Env: "development", JWTSecret: config.DefaultJWTSecret}).Validate() != nil {
 		t.Fatal("development should allow the default secret")
+	}
+}
+
+func TestLoginRejectsBadEmailBeforeLimiter(t *testing.T) {
+	s := testSvc() // nil DB: must fail before any query
+	_, err := s.Login(context.Background(), "1.2.3.4", strings.Repeat("a", 1<<20)+"@x.io", "password123")
+	var he *httpx.Error
+	if !errors.As(err, &he) || he.Code != http.StatusBadRequest {
+		t.Fatalf("got %v, want 400", err)
+	}
+	if n := s.login.Len(); n != 0 {
+		t.Fatalf("limiter tracked %d keys", n)
+	}
+}
+
+func TestRedactLocations(t *testing.T) {
+	v, now := 1.5, time.Now()
+	parts := []Participant{{Status: "riding", Lat: &v, Lon: &v, LastSeenAt: &now, DistanceToHostM: &v, DistanceToDestinationM: &v}}
+	redactLocations(parts)
+	p := parts[0]
+	if p.Lat != nil || p.Lon != nil || p.LastSeenAt != nil || p.DistanceToHostM != nil || p.DistanceToDestinationM != nil {
+		t.Fatalf("location data leaked: %+v", p)
+	}
+	if p.Status != "riding" {
+		t.Fatal("non-location fields must survive")
 	}
 }

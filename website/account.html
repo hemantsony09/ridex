@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My RideX Account</title>
+<meta name="description" content="Your RideX profile, rides and account settings.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://goridex.in/account.html">
+<meta property="og:url" content="https://goridex.in/account.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RideX">
+<meta property="og:title" content="My RideX Account">
+<meta property="og:description" content="Your RideX profile, rides and account settings.">
+<meta property="og:image" content="https://goridex.in/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="RideX logo: group drives for car people">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="My RideX Account">
+<meta name="twitter:description" content="Your RideX profile, rides and account settings.">
+<meta name="twitter:image" content="https://goridex.in/og-image.png">
+<meta name="theme-color" content="#0F0F11">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/app.js" defer></script>
+</head>
+<body data-page="account">
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<div class="wrap">
+<a class="brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32">RideX</a>
+<nav aria-label="Main">
+<a href="/#features">Features</a>
+<a href="/signin.html" data-guest>Sign in</a>
+<a href="/signup.html" data-guest>Sign up</a>
+<a href="/account.html" data-user hidden>My account</a>
+</nav>
+</div>
+</header>
+<main id="main" class="wrap">
+<h1>My account</h1>
+<noscript><p class="notice">JavaScript is required to use your RideX account.</p></noscript>
+<p id="status" role="status">Loading your account...</p>
+<div id="account" hidden>
+<section class="card" aria-labelledby="profile-title">
+<h2 id="profile-title">Profile</h2>
+<dl>
+<dt>Display name</dt><dd id="display-name"></dd>
+<dt>Username</dt><dd id="username"></dd>
+<dt>Email</dt><dd id="email"></dd>
+<dt>Bio</dt><dd id="bio"></dd>
+<dt>Member since</dt><dd id="since"></dd>
+</dl>
+</section>
+<section aria-labelledby="rides-title">
+<h2 id="rides-title">My rides</h2>
+<ul class="cards" id="rides"><li>Loading rides...</li></ul>
+</section>
+<section aria-labelledby="delete-title">
+<h2 id="delete-title">Delete account</h2>
+<details class="card">
+<summary>I want to delete my account</summary>
+<p>This cannot be undone. Your profile is anonymised, your posts, comments, likes and friendships are removed, location sharing stops and upcoming or live rides you host are cancelled. See the <a href="/privacy.html">Privacy Policy</a> for what is kept.</p>
+<form id="delete-form" method="post" class="narrow">
+<div class="field"><label for="confirm">Type your username (<span id="confirm-hint"></span>) to confirm</label><input id="confirm" name="confirm" autocomplete="off" autocapitalize="none" spellcheck="false" required></div>
+<p class="error" role="alert" hidden></p>
+<p><button type="submit">Permanently delete my account</button></p>
+</form>
+</details>
+</section>
+</div>
+<section aria-labelledby="session-title">
+<h2 id="session-title">Session</h2>
+<button type="button" class="secondary" id="signout">Sign out</button>
+</section>
+</main>
+<footer>
+<div class="wrap">
+<span>RideX, group drives for car people.</span>
+<span><a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a></span>
+</div>
+</footer>
+</body>
+</html>
