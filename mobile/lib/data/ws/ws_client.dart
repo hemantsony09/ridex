@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../core/config.dart';
@@ -15,10 +16,9 @@ enum WsConnectionState { connecting, connected, reconnecting, closed }
 /// Self-healing WebSocket: reconnects with exponential backoff (1s → 30s),
 /// fetches a fresh access token on every attempt, and keeps a heartbeat.
 class RideXWsClient {
-  RideXWsClient({required this.urlBuilder, required this.tokenProvider});
+  RideXWsClient({required this.url, required this.tokenProvider});
 
-  /// Builds the socket URL for a given access token.
-  final String Function(String token) urlBuilder;
+  final String url;
   final TokenProvider tokenProvider;
 
   WebSocketChannel? _channel;
@@ -55,7 +55,10 @@ class RideXWsClient {
     }
 
     try {
-      final channel = WebSocketChannel.connect(Uri.parse(urlBuilder(token)));
+      final channel = IOWebSocketChannel.connect(
+        Uri.parse(url),
+        headers: {'Authorization': 'Bearer $token'},
+      );
       _channel = channel;
       await channel.ready.timeout(const Duration(seconds: 15));
       if (_disposed) {
@@ -141,7 +144,7 @@ class RideXWsClient {
 class RideWsSession {
   RideWsSession({required this.rideId, required TokenProvider tokenProvider})
       : client = RideXWsClient(
-          urlBuilder: (t) => ApiConfig.rideWsUrl(rideId, t),
+          url: ApiConfig.rideWsUrl(rideId),
           tokenProvider: tokenProvider,
         );
 
@@ -183,7 +186,7 @@ class RideWsSession {
 class LocationShareWsSession {
   LocationShareWsSession({required TokenProvider tokenProvider})
       : client = RideXWsClient(
-          urlBuilder: ApiConfig.locationShareWsUrl,
+          url: ApiConfig.locationShareWsUrl,
           tokenProvider: tokenProvider,
         );
 

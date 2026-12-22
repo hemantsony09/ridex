@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../services/location_service.dart';
 import '../../../shared/ui/ui.dart';
 
 /// Current location permission, re-read whenever invalidated.
@@ -60,6 +61,8 @@ class _PermissionEducationScreenState
       ref.invalidate(locationPermissionProvider);
       if (!mounted) return;
       if (permissionGranted(permission)) {
+        await LocationService().requestNotificationPermission();
+        if (!mounted) return;
         showRxToast(context, 'Location enabled');
         context.pop();
       }

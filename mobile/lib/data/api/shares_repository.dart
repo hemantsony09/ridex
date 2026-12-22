@@ -148,6 +148,13 @@ class SharesRepository {
     ApiClient.decodeMap(await _api.post('/location-shares/$shareId/stop'));
   }
 
+  /// Ends every share I still have running.
+  Future<void> stopMyShares() async {
+    for (final s in (await listShares()).mine) {
+      if (s.isActive) await stopShare(s.id);
+    }
+  }
+
   Future<void> revokeGrant(String shareId, String friendId) async {
     ApiClient.decodeMap(
         await _api.delete('/location-shares/$shareId/grants/$friendId'));

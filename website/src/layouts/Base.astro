@@ -1,0 +1,106 @@
+---
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/jost/latin-500.css';
+import '@fontsource/jost/latin-500-italic.css';
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import { features } from '../data/features.js';
+import { getPosts } from '../data/posts.js';
+
+// path: public URL of this page. crumbs: [[name, path]] after Home, for BreadcrumbList.
+const { title, description, path, noindex = false, type = 'website', crumbs, jsonLd = [] } = Astro.props;
+const abs = (p) => new URL(p, Astro.site).href;
+const graph = [...jsonLd];
+if (crumbs) {
+  graph.push({
+    '@type': 'BreadcrumbList',
+    itemListElement: [['Home', '/'], ...crumbs].map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(p) })),
+  });
+}
+const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
+const posts = await getPosts();
+const current = (href) => (Astro.url.pathname.replace(/\.html$/, '').startsWith(href.replace(/\.html$/, '')) ? 'page' : undefined);
+const links = [['/features.html', 'Features'], ['/blog.html', 'Journal']];
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script is:inline src="/theme.js"></script>
+<title>{title}</title>
+<meta name="description" content={description}>
+{noindex && <meta name="robots" content="noindex">}
+{path && <link rel="canonical" href={abs(path)}>}
+{path && <meta property="og:url" content={abs(path)}>}
+<meta property="og:type" content={type}>
+<meta property="og:site_name" content="RIDEX">
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+<meta property="og:image" content={abs('/og-image.png')}>
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="RIDEX logo: two roads crossing, on racing green">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content={title}>
+<meta name="twitter:description" content={description}>
+<meta name="twitter:image" content={abs('/og-image.png')}>
+<meta name="theme-color" content="#0F2E27">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.json">
+<script is:inline src="/ui.js" defer></script>
+{graph.length > 0 && <script is:inline type="application/ld+json" set:html={ld} />}
+<slot name="head" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="shell">
+    <a class="brand" href="/" aria-label="RIDEX home"><Logo width={132} /></a>
+    <nav id="menu" aria-label="Main">
+      {links.map(([href, name]) => <a class="nav-link" href={href} aria-current={current(href)}>{name}</a>)}
+      <span class="nav-rule" aria-hidden="true"></span>
+      <a class="button gold small" href="/contact.html" aria-current={current('/contact.html')}>Early access</a>
+    </nav>
+    <button type="button" class="theme-toggle" aria-label="Dark theme" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" /></svg>
+    </button>
+    <button type="button" class="menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  <slot />
+</main>
+<footer class="site-footer">
+  <div class="shell">
+    <div class="foot-grid">
+      <div class="foot-intro">
+        <p class="foot-line">Group rides for car and motorcycle people, <em>starting in India.</em></p>
+        <p>RIDEX is a community app, not a taxi or ride-hailing service. In an emergency in India, dial <strong>112</strong>.</p>
+      </div>
+      <nav aria-labelledby="f-explore">
+        <h2 id="f-explore">The app</h2>
+        <a href="/features.html">All features</a>
+        {features.map((f) => <a href={`/features/${f.slug}.html`}>{f.title}</a>)}
+      </nav>
+      <nav aria-labelledby="f-journal">
+        <h2 id="f-journal">Journal</h2>
+        <a href="/blog.html">All articles</a>
+        {posts.map((p) => <a href={`/blog/${p.id}.html`}>{p.data.title}</a>)}
+      </nav>
+      <nav aria-labelledby="f-more">
+        <h2 id="f-more">RIDEX</h2>
+        <a href="/contact.html">Contact</a>
+        <a href="/privacy.html">Privacy</a>
+        <a href="/terms.html">Terms</a>
+      </nav>
+    </div>
+    <div class="foot-mark"><Logo width={1200} /></div>
+    <p class="foot-base"><span>Ride together. Obey the road. Never race on public roads.</span><a href="#main">Back to top</a></p>
+  </div>
+</footer>
+</body>
+</html>

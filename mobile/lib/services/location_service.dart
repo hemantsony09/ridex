@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 /// Unified GPS service using only Geolocator's permission system
 /// to avoid conflicts with permission_handler.
@@ -33,7 +34,19 @@ class LocationService {
     }
 
     debugPrint('LocationService: Permission granted: $permission');
+    await requestNotificationPermission();
     return true;
+  }
+
+  /// Android 13+ hides the tracking notification until this is granted.
+  /// Tracking works either way, so the answer is not checked.
+  Future<void> requestNotificationPermission() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await Permission.notification.request();
+    } catch (e) {
+      debugPrint('LocationService: notification permission request failed: $e');
+    }
   }
 
   /// Get a one-shot position fix. Returns null if it fails.

@@ -54,7 +54,8 @@ class _LocationSharingScreenState extends ConsumerState<LocationSharingScreen> {
         tokenProvider: ref.read(tokenStoreProvider).readAccessToken,
       );
       await ws.connect(onMessage: (_) {});
-      final ok = await bg.startForShare(shareId: share.id, ws: ws);
+      final ok = await bg.startForShare(
+          shareId: share.id, ws: ws, expiresAt: share.expiresAt);
       if (!ok) {
         await ws.disconnect();
         try {

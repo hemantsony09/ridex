@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -50,8 +51,17 @@ func (m wsMessage) point() (service.LocationPoint, bool) {
 	return pt, true
 }
 
+// wsToken prefers the Authorization header, which proxies don't log.
+// ?token= stays for APKs that are already installed.
+func wsToken(r *http.Request) string {
+	if t, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
+		return t
+	}
+	return r.URL.Query().Get("token")
+}
+
 func (a *API) wsAuth(c *gin.Context) (uuid.UUID, bool) {
-	uid, err := a.Svc.AuthenticateAccess(c.Request.Context(), c.Query("token"))
+	uid, err := a.Svc.AuthenticateAccess(c.Request.Context(), wsToken(c.Request))
 	if err != nil {
 		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"detail": "unauthorized"})
 		return uuid.Nil, false

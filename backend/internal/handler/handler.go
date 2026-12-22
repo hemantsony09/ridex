@@ -28,6 +28,7 @@ func (a *API) Mount(r *gin.Engine) {
 	v1.POST("/auth/login", a.login)
 	v1.POST("/auth/refresh", a.refresh)
 	v1.POST("/auth/logout", a.logout)
+	v1.POST("/leads", middleware.BodyLimit(8<<10), a.createLead)
 
 	api := v1.Group("")
 	api.Use(middleware.Auth(a.Svc))
@@ -159,6 +160,20 @@ func (a *API) logout(c *gin.Context) {
 		return
 	}
 	respondNoContent(c, a.Svc.Logout(c.Request.Context(), in.RefreshToken))
+}
+
+// ---- leads ----
+
+func (a *API) createLead(c *gin.Context) {
+	var in service.Lead
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	if err := a.Svc.CreateLead(c.Request.Context(), c.ClientIP(), in); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	c.JSON(http.StatusCreated, gin.H{"ok": true})
 }
 
 // ---- users ----

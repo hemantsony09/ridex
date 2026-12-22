@@ -1,0 +1,41 @@
+---
+import Base from '../../layouts/Base.astro';
+import Contours from '../../components/Contours.astro';
+import Mock from '../../components/Mock.astro';
+import Cta from '../../components/Cta.astro';
+import { features } from '../../data/features.js';
+
+export function getStaticPaths() {
+  return features.map((f, i) => ({ params: { slug: f.slug }, props: { f, i } }));
+}
+const { f, i } = Astro.props;
+const path = `/features/${f.slug}.html`;
+const others = features.filter((x) => x.slug !== f.slug);
+---
+<Base title={`${f.pageTitle} | RIDEX`} description={f.description} path={path} crumbs={[['Features', '/features.html'], [f.title, path]]}>
+  <div class="page-head feature-head">
+    <Contours seed={i + 2} />
+    <div class="shell">
+      <div>
+        <p class="kicker"><a href="/features.html">Features</a> · 0{i + 1}</p>
+        <h1 class="display">{f.title}</h1>
+        <p class="lead">{f.lead}</p>
+        <p class="actions"><a class="button gold" href="/contact.html">Get early access</a><a class="button ghost" href="/features.html">All features</a></p>
+      </div>
+      <Mock kind={f.slug} />
+    </div>
+  </div>
+  <section class="band shell" aria-label="Details">
+    <ol class="chapters">
+      {f.sections.map(([heading, text]) => <li class="reveal"><h2>{heading}</h2><p>{text}</p></li>)}
+    </ol>
+    {f.note && <p class="notice reveal">{f.note}</p>}
+  </section>
+  <nav class="shell next band-tight" aria-label="Other features">
+    <p class="kicker">Keep going</p>
+    <ul>
+      {others.map((o) => <li><a href={`/features/${o.slug}.html`}><small>{o.kicker}</small>{o.title}</a></li>)}
+    </ul>
+  </nav>
+  <Cta />
+</Base>

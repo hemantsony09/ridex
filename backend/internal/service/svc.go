@@ -30,6 +30,7 @@ type Svc struct {
 	wsLocation *Limiter // min gap between WS location messages per user+target
 	login      *Limiter // per (ip,email) attempts
 	register   *Limiter // per ip
+	lead       *Limiter // per ip
 }
 
 func New(db *pgxpool.Pool, cfg config.Config, hub *ws.Hub) *Svc {
@@ -40,6 +41,7 @@ func New(db *pgxpool.Pool, cfg config.Config, hub *ws.Hub) *Svc {
 		wsLocation: NewLimiter(1, time.Second),
 		login:      NewLimiter(10, 15*time.Minute),
 		register:   NewLimiter(20, time.Hour),
+		lead:       NewLimiter(20, time.Hour),
 	}
 }
 
