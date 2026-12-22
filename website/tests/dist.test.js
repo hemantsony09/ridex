@@ -56,3 +56,15 @@ test('manifest icons exist and inline SVG mask ids are unique per page', () => {
     assert.strictEqual(new Set(ids).size, ids.length, f);
   }
 });
+
+test('drafts stay unpublished, posts have lastmod and robots.txt keeps the API blocked', () => {
+  const source = path.join(__dirname, '..', 'src', 'content', 'blog');
+  for (const name of fs.readdirSync(source)) {
+    const draft = /^draft:\s*true\s*$/m.test(fs.readFileSync(path.join(source, name), 'utf8').split('---')[1]);
+    const slug = name.replace(/\.md$/, '');
+    if (draft) assert.doesNotMatch(read('sitemap.xml') + read('index.html') + read('blog.html'), new RegExp(`/blog/${slug}\\.html`));
+    assert.strictEqual(fs.existsSync(file(`/blog/${slug}.html`)), !draft, slug);
+  }
+  for (const [entry] of read('sitemap.xml').matchAll(/<url><loc>[^<]*\/blog\/.*?<\/url>/g)) assert.match(entry, /<lastmod>\d{4}-\d\d-\d\d<\/lastmod>/);
+  assert.match(read('robots.txt'), /^User-agent: \*\n(.*\n)*?Disallow: \/api\/\n[\s\S]*Sitemap: https:\/\/goridex\.in\/sitemap\.xml$/m);
+});

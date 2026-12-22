@@ -7,19 +7,29 @@ import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import { features } from '../data/features.js';
 import { getPosts } from '../data/posts.js';
+import { pageSeo, parseSchema } from '../data/seo.js';
 
 // path: public URL of this page. crumbs: [[name, path]] after Home, for BreadcrumbList.
-const { title, description, path, noindex = false, type = 'website', crumbs, jsonLd = [] } = Astro.props;
+// page: key of src/content/seo/<page>.json. schema: a post's own JSON-LD text. image: social card.
+const { page, path, type = 'website', crumbs, jsonLd = [], schema, image, imageAlt } = Astro.props;
+const seo = page ? pageSeo(page) : {};
+const title = seo.title?.trim() || Astro.props.title;
+const description = seo.description?.trim() || Astro.props.description;
+const noindex = seo.noindex || Astro.props.noindex;
 const abs = (p) => new URL(p, Astro.site).href;
-const graph = [...jsonLd];
+const extra = [seo.schema, schema].map(parseSchema);
+const graph = [...jsonLd, ...extra.flatMap((s) => s.nodes)];
+const invalid = extra.map((s) => s.invalid).filter(Boolean);
 if (crumbs) {
   graph.push({
     '@type': 'BreadcrumbList',
     itemListElement: [['Home', '/'], ...crumbs].map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(p) })),
   });
 }
-const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
-const posts = await getPosts();
+const escape = (json) => json.replace(/</g, '\\u003c');
+const ld = escape(JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }));
+const social = abs(image || '/og-image.png');
+const latest = (await getPosts()).slice(0, 5);
 const current = (href) => (Astro.url.pathname.replace(/\.html$/, '').startsWith(href.replace(/\.html$/, '')) ? 'page' : undefined);
 const links = [['/features.html', 'Features'], ['/blog.html', 'Journal']];
 ---
@@ -38,14 +48,14 @@ const links = [['/features.html', 'Features'], ['/blog.html', 'Journal']];
 <meta property="og:site_name" content="RIDEX">
 <meta property="og:title" content={title}>
 <meta property="og:description" content={description}>
-<meta property="og:image" content={abs('/og-image.png')}>
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="RIDEX logo: two roads crossing, on racing green">
+<meta property="og:image" content={social}>
+{!image && <meta property="og:image:width" content="1200">}
+{!image && <meta property="og:image:height" content="630">}
+<meta property="og:image:alt" content={image ? imageAlt || title : 'RIDEX logo: two roads crossing, on racing green'}>
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content={title}>
 <meta name="twitter:description" content={description}>
-<meta name="twitter:image" content={abs('/og-image.png')}>
+<meta name="twitter:image" content={social}>
 <meta name="theme-color" content="#0F2E27">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -53,6 +63,7 @@ const links = [['/features.html', 'Features'], ['/blog.html', 'Journal']];
 <link rel="manifest" href="/manifest.json">
 <script is:inline src="/ui.js" defer></script>
 {graph.length > 0 && <script is:inline type="application/ld+json" set:html={ld} />}
+{invalid.map((text) => <script is:inline type="application/ld+json" set:html={escape(text)} />)}
 <slot name="head" />
 </head>
 <body>
@@ -89,7 +100,7 @@ const links = [['/features.html', 'Features'], ['/blog.html', 'Journal']];
       <nav aria-labelledby="f-journal">
         <h2 id="f-journal">Journal</h2>
         <a href="/blog.html">All articles</a>
-        {posts.map((p) => <a href={`/blog/${p.id}.html`}>{p.data.title}</a>)}
+        {latest.map((p) => <a href={`/blog/${p.id}.html`}>{p.data.title}</a>)}
       </nav>
       <nav aria-labelledby="f-more">
         <h2 id="f-more">RIDEX</h2>

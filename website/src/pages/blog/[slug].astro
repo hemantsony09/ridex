@@ -3,25 +3,25 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
 import PostList from '../../components/PostList.astro';
-import { getPosts, readingTime, longDate } from '../../data/posts.js';
+import { getPosts, readingTime, longDate, isoDate } from '../../data/posts.js';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
   return posts.map((post) => ({ params: { slug: post.id }, props: { post, related: posts.filter((p) => p.id !== post.id).slice(0, 2) } }));
 }
 const { post, related } = Astro.props;
-const { title, description, date, tag, order } = post.data;
+const { title, description, date, updated, tag, cover, coverAlt, seoTitle, seoDescription, noindex, schema } = post.data;
 const { Content, headings } = await render(post);
 const path = `/blog/${post.id}.html`;
 const url = new URL(path, Astro.site).href;
 const author = { '@type': 'Organization', name: 'RIDEX', url: 'https://goridex.in/' };
-const jsonLd = [{ '@type': 'Article', headline: title, description, datePublished: date.toISOString().slice(0, 10), mainEntityOfPage: url, image: 'https://goridex.in/og-image.png', author, publisher: author }];
+const jsonLd = [{ '@type': 'Article', headline: title, description, datePublished: isoDate(date), ...(updated && { dateModified: isoDate(updated) }), mainEntityOfPage: url, image: new URL(cover || '/og-image.png', Astro.site).href, author, publisher: author }];
 ---
-<Base title={`${title} | RIDEX`} description={description} path={path} type="article" jsonLd={jsonLd} crumbs={[['Blog', '/blog.html'], [title, path]]}>
+<Base title={seoTitle || `${title} | RIDEX`} description={seoDescription || description} noindex={noindex} schema={schema} image={cover} imageAlt={coverAlt} path={path} type="article" jsonLd={jsonLd} crumbs={[['Blog', '/blog.html'], [title, path]]}>
   <div class="progress" aria-hidden="true"></div>
   <article>
-    <PageHead kicker={`${tag} · ${readingTime(post)}`} title={title} lead={description} seed={order + 8}>
-      <p class="byline"><a href="/blog.html">Journal</a> · <time datetime={date.toISOString().slice(0, 10)}>{longDate(date)}</time></p>
+    <PageHead kicker={`${tag} · ${readingTime(post)}`} title={title} lead={description} seed={post.art + 8}>
+      <p class="byline"><a href="/blog.html">Journal</a> · <time datetime={isoDate(date)}>{longDate(date)}</time>{updated && <> · Updated <time datetime={isoDate(updated)}>{longDate(updated)}</time></>}</p>
     </PageHead>
     <div class="shell article band-tight">
       <nav class="toc" aria-labelledby="toc-title">
@@ -29,6 +29,7 @@ const jsonLd = [{ '@type': 'Article', headline: title, description, datePublishe
         <ol>{headings.filter((h) => h.depth === 2).map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
       </nav>
       <div class="prose">
+        {cover && <img src={cover} alt={coverAlt ?? ''}>}
         <Content />
         <p class="actions"><a class="button" href="/features/group-rides.html">See group rides in RIDEX</a></p>
       </div>

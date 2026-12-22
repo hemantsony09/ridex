@@ -60,3 +60,6 @@ storage/thumbnails/*
 website/node_modules/
 website/dist/
 website/.astro/
+website/.build-test-*/
+# Editor build output
+website/admin/dist/
