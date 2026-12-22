@@ -1,0 +1,104 @@
+# Editor for the content of goridex.in. Changes are saved to the private content repository,
+# and each save publishes the website after it passes the checks.
+backend:
+  name: github
+  repo: lakhansoni126/ridex-content
+  branch: main
+  auth_methods: [token] # "Sign In with Token" only
+
+app_title: RIDEX website editor
+site_url: https://goridex.in
+media_folder: uploads
+public_folder: /uploads
+
+media_libraries:
+  default:
+    config:
+      max_file_size: 5242880 # 5 MB
+      slugify_filename: true
+  stock_assets:
+    providers: [] # pictures from other websites cannot be used
+
+slug:
+  encoding: ascii
+  clean_accents: true
+
+output:
+  omit_empty_optional_fields: true
+
+collections:
+  - name: blog
+    label: Blog posts
+    label_singular: Blog post
+    description: Articles in the Journal. Saving publishes to the website in a few minutes, unless "Draft" is on.
+    folder: blog
+    create: true
+    extension: md
+    format: yaml-frontmatter
+    slug: '{{slug}}'
+    summary: '{{title}}'
+    preview_path: blog/{{slug}}.html
+    sortable_fields: [date, title]
+    fields:
+      - { name: title, label: Title, widget: string, hint: 'The headline. It also sets the web address when the post is first saved.' }
+      - { name: description, label: Short summary, widget: text, hint: 'One or two sentences, shown under the title and in search results. Must be different for every post.' }
+      - { name: tag, label: Topic, widget: string, hint: 'One or two words, for example Safety or Group riding.' }
+      - { name: date, label: Publish date, widget: datetime, type: date, format: YYYY-MM-DD, default: '{{now}}' }
+      - { name: draft, label: 'Draft (keep hidden)', widget: boolean, default: true, required: false, hint: 'On: saved but not on the website. Turn off to publish.' }
+      - { name: cover, label: Cover picture, widget: image, required: false, choose_url: false, accept: 'image/jpeg,image/png,image/webp', hint: 'JPG, PNG or WebP, up to 5 MB.' }
+      - { name: coverAlt, label: Cover picture description, widget: string, required: false, hint: 'Say what the picture shows, for people who cannot see it.' }
+      - name: body
+        label: Article
+        widget: richtext
+        buttons: [bold, italic, link, heading-two, heading-three, bulleted-list, numbered-list, quote]
+        editor_components: [image]
+        hint: 'Use "Heading 2" for section titles; they build the "On this page" list. Do not paste HTML code.'
+      - { name: updated, label: Updated on, widget: datetime, type: date, format: YYYY-MM-DD, default: '', required: false, hint: 'Only fill this in when you change an already published post.' }
+      - { name: order, label: Position on the same day, widget: number, value_type: int, min: 1, required: false, hint: 'Only matters when two posts share a date: 1 comes first.' }
+      - { name: seoTitle, label: Search result title, widget: string, required: false, hint: 'Leave empty to use the title. About 60 characters.' }
+      - { name: seoDescription, label: Search result description, widget: text, required: false, hint: 'Leave empty to use the short summary. About 155 characters.' }
+      - { name: noindex, label: Hide from search engines, widget: boolean, default: false, required: false }
+      - { name: schema, label: 'Schema (advanced)', widget: text, required: false, hint: 'Extra JSON-LD structured data. Leave empty unless someone gave you the text to paste.' }
+
+  - name: seo
+    label: Page search settings
+    description: What search engines and link previews show for each page. Leave a box empty to keep the page's own text.
+    files:
+      - name: home
+        label: Home page
+        file: seo/home.json
+        format: json
+        fields: &seo
+          - { name: title, label: Search result title, widget: string, required: false, hint: 'Shown in the browser tab and in Google. About 60 characters. Every page needs its own.' }
+          - { name: description, label: Search result description, widget: text, required: false, hint: 'The text under the title in Google. About 155 characters.' }
+          - { name: noindex, label: Hide from search engines, widget: boolean, default: false, required: false, hint: 'Never turn this on for Home, Features, Journal or Contact: publishing will be refused.' }
+          - { name: schema, label: 'Schema (advanced)', widget: text, required: false, hint: 'Extra JSON-LD structured data. Leave empty unless someone gave you the text to paste.' }
+      - { name: features, label: 'Features page', file: seo/features.json, format: json, fields: *seo }
+      - { name: blog, label: 'Journal (blog list) page', file: seo/blog.json, format: json, fields: *seo }
+      - { name: contact, label: 'Contact page', file: seo/contact.json, format: json, fields: *seo }
+      - { name: privacy, label: 'Privacy page', file: seo/privacy.json, format: json, fields: *seo }
+      - { name: terms, label: 'Terms page', file: seo/terms.json, format: json, fields: *seo }
+      - { name: feature-group-rides, label: 'Feature: Group rides', file: seo/feature-group-rides.json, format: json, fields: *seo }
+      - { name: feature-live-map, label: 'Feature: Live map', file: seo/feature-live-map.json, format: json, fields: *seo }
+      - { name: feature-community, label: 'Feature: Community', file: seo/feature-community.json, format: json, fields: *seo }
+      - { name: feature-ride-recording, label: 'Feature: Ride recording', file: seo/feature-ride-recording.json, format: json, fields: *seo }
+
+  - name: crawlers
+    label: Search engine access
+    description: The robots.txt file. Most of the time nothing here needs changing.
+    files:
+      - name: robots
+        label: robots.txt rules
+        file: robots.json
+        format: json
+        fields:
+          - name: rules
+            label: Rules
+            label_singular: Rule
+            widget: list
+            summary: '{{userAgent}}'
+            hint: 'The private /api/ area is always blocked. Pages listed in the sitemap cannot be blocked.'
+            fields:
+              - { name: userAgent, label: 'Search engine (robot name)', widget: string, default: '*', hint: '* means every search engine.' }
+              - { name: allow, label: Allowed addresses, widget: list, required: false, field: { name: path, label: Address, widget: string, hint: 'Starts with /, for example /blog/' } }
+              - { name: disallow, label: Blocked addresses, widget: list, required: false, field: { name: path, label: Address, widget: string, hint: 'Starts with /, for example /drafts/' } }

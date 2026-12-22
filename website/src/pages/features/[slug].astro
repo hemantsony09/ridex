@@ -12,7 +12,7 @@ const { f, i } = Astro.props;
 const path = `/features/${f.slug}.html`;
 const others = features.filter((x) => x.slug !== f.slug);
 ---
-<Base title={`${f.pageTitle} | RIDEX`} description={f.description} path={path} crumbs={[['Features', '/features.html'], [f.title, path]]}>
+<Base page={`feature-${f.slug}`} title={`${f.pageTitle} | RIDEX`} description={f.description} path={path} crumbs={[['Features', '/features.html'], [f.title, path]]}>
   <div class="page-head feature-head">
     <Contours seed={i + 2} />
     <div class="shell">

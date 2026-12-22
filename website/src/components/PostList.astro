@@ -7,7 +7,7 @@ const H = heading;
 <ul class:list={['journal', { 'journal-lead': lead }]}>
   {posts.map((p) => (
     <li class="story reveal">
-      <PostArt order={p.data.order} />
+      {p.data.cover ? <img class="art" src={p.data.cover} alt={p.data.coverAlt ?? ''} loading="lazy"> : <PostArt order={p.art} />}
       <div>
         <p class="kicker">{p.data.tag} · {readingTime(p)}</p>
         <H class="story-title"><a class="cover" href={`/blog/${p.id}.html`}>{p.data.title}</a></H>

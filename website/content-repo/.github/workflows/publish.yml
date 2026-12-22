@@ -1,0 +1,134 @@
+name: Publish website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One publish at a time, never stopped half way.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: content
+          persist-credentials: false
+
+      # RIDEX_READ_KEY (a read-only deploy key) is only needed while that repository is private.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: lakhansoni126/ridex
+          ref: main
+          path: site
+          ssh-key: ${{ secrets.RIDEX_READ_KEY }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Put the content into the website
+        shell: bash
+        run: |
+          web=site/website
+          rm -rf "$web/src/content/blog" "$web/src/content/seo" "$web/public/uploads"
+          mkdir -p "$web/src/content/blog" "$web/src/content/seo" "$web/public/uploads"
+          refuse() { printf 'This file is not allowed in the content: %q\n' "$1"; exit 1; }
+          # Only these files reach the website: the build runs with whatever is copied here.
+          while IFS= read -r -d '' f; do
+            rel=${f#content/}
+            [ -f "$f" ] && [ ! -L "$f" ] || refuse "$rel"
+            case $rel in
+              blog/.gitkeep | seo/.gitkeep | uploads/.gitkeep) continue ;;
+              */*/* | */.*) refuse "$rel" ;;
+              robots.json) to=src/content ;;
+              blog/*.md) to=src/content/blog ;;
+              seo/*.json) to=src/content/seo ;;
+              uploads/*.jpg | uploads/*.jpeg | uploads/*.png | uploads/*.webp) to=public/uploads ;;
+              *) refuse "$rel" ;;
+            esac
+            cp -- "$f" "$web/$to/"
+          done < <(find content \( -path content/.git -o -path content/.github -o -path content/README.md \) -prune -o ! -type d -print0)
+          [ -f content/robots.json ] || { echo "robots.json is missing."; exit 1; }
+          # Nothing else from the content repository is around while packages install and build.
+          rm -rf content
+
+      - name: Install
+        working-directory: site/website
+        run: npm ci
+
+      - name: Build and check the content
+        working-directory: site/website
+        run: npm run build
+
+      - name: Test
+        working-directory: site/website
+        run: npm test
+
+      - name: Pack
+        run: |
+          echo "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" > site/website/dist/version.txt
+          tar -czf site.tar.gz -C site/website/dist .
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: site.tar.gz
+          retention-days: 7
+
+  # The publishing key is only in this job, which runs none of the website's code.
+  deploy:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+
+      - name: Set up SSH
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$KNOWN_HOSTS" ]; then
+            echo "Set the DEPLOY_SSH_KEY and DEPLOY_KNOWN_HOSTS secrets."
+            exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          (umask 077 && printf '%s\n' "$KEY" > ~/.ssh/deploy)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host site\n  HostName 130.210.24.87\n  User ridexweb\n  IdentityFile ~/.ssh/deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
+
+      - name: Send the website to the server
+        id: publish
+        run: ssh site publish < site.tar.gz
+
+      - name: Check the live website
+        shell: bash
+        run: |
+          tar -xzf site.tar.gz ./sitemap.xml ./version.txt
+          # Both files were built from the content: neither may add curl options or other hosts.
+          get() { curl -fsSg --proto '=https' --retry 5 --retry-delay 3 --retry-all-errors --max-time 20 --url "$1"; }
+          version=$(cat version.txt)
+          [[ $version =~ ^[0-9]+-[0-9]+$ ]]
+          [ "$(get https://goridex.in/version.txt)" = "$version" ]
+          get https://goridex.in/robots.txt > /dev/null
+          grep -o '<loc>[^<]*' sitemap.xml | sed 's/<loc>//' | while read -r url; do
+            [[ $url == https://goridex.in/* ]] || { echo "Unexpected address in the sitemap."; exit 1; }
+            get "$url" > /dev/null
+          done
+
+      - name: Roll back
+        if: ${{ (failure() || cancelled()) && steps.publish.outcome == 'success' }}
+        run: ssh site rollback
