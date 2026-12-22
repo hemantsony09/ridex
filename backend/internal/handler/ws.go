@@ -60,12 +60,15 @@ func (a *API) wsAuth(c *gin.Context) (uuid.UUID, bool) {
 }
 
 // serve upgrades, joins room and runs the read loop with handle per message.
-func (a *API) serve(c *gin.Context, room string, handle func(ctx context.Context, cl *ws.Client, m wsMessage)) {
+// allowed (optional) is re-checked after joining, so a leave/remove that races
+// the upgrade cannot leave the socket subscribed.
+func (a *API) serve(c *gin.Context, uid uuid.UUID, room string, allowed func(context.Context) bool, handle func(ctx context.Context, cl *ws.Client, m wsMessage)) {
 	conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
 	if err != nil {
 		return
 	}
 	client := ws.NewClient(conn)
+	client.UserID = uid.String()
 	a.Svc.Hub.Join(room, client)
 	defer func() {
 		a.Svc.Hub.Leave(room, client)
@@ -75,6 +78,9 @@ func (a *API) serve(c *gin.Context, room string, handle func(ctx context.Context
 	// detached context for DB work done on behalf of socket messages.
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
+	if allowed != nil && !allowed(ctx) {
+		return
+	}
 	for {
 		b, err := client.Read()
 		if err != nil {
@@ -113,7 +119,11 @@ func (a *API) wsRide(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"detail": "not a participant of this ride"})
 		return
 	}
-	a.serve(c, rideID.String(), func(ctx context.Context, cl *ws.Client, m wsMessage) {
+	stillAllowed := func(ctx context.Context) bool {
+		ok, err := a.Svc.CanJoinRideSocket(ctx, rideID, uid)
+		return err == nil && ok
+	}
+	a.serve(c, uid, rideID.String(), stillAllowed, func(ctx context.Context, cl *ws.Client, m wsMessage) {
 		switch m.Type {
 		case "status":
 			_ = a.Svc.SetMyStatus(ctx, uid, rideID, m.Status)
@@ -130,7 +140,7 @@ func (a *API) wsShares(c *gin.Context) {
 	if !ok {
 		return
 	}
-	a.serve(c, "shares:"+uid.String(), func(ctx context.Context, cl *ws.Client, m wsMessage) {
+	a.serve(c, uid, "shares:"+uid.String(), nil, func(ctx context.Context, cl *ws.Client, m wsMessage) {
 		if m.Type != "location" {
 			return
 		}

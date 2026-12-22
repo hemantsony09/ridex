@@ -245,8 +245,20 @@ func (s *Svc) GetRide(ctx context.Context, viewer, id uuid.UUID) (Ride, error) {
 	if err != nil {
 		return r, err
 	}
+	if !r.IsParticipant {
+		redactLocations(parts)
+	}
 	r.Participants = parts
 	return r, nil
+}
+
+// redactLocations strips live-position data before a non-participant sees it.
+func redactLocations(parts []Participant) {
+	for i := range parts {
+		p := &parts[i]
+		p.Lat, p.Lon, p.LastSeenAt = nil, nil, nil
+		p.DistanceToHostM, p.DistanceToDestinationM = nil, nil
+	}
 }
 
 func (s *Svc) participants(ctx context.Context, rideID uuid.UUID) ([]Participant, error) {
@@ -477,6 +489,7 @@ func (s *Svc) LeaveRide(ctx context.Context, me, rideID uuid.UUID) error {
 		return httpx.NotFound("you are not in this ride")
 	}
 	s.Hub.Broadcast(rideID.String(), map[string]any{"type": "participant_left", "user_id": me.String()})
+	s.Hub.Disconnect(me.String(), rideID.String())
 	return nil
 }
 
@@ -496,6 +509,7 @@ func (s *Svc) RemoveParticipant(ctx context.Context, me, rideID, userID uuid.UUI
 		return httpx.NotFound("participant not found")
 	}
 	s.Hub.Broadcast(rideID.String(), map[string]any{"type": "participant_removed", "user_id": userID.String()})
+	s.Hub.Disconnect(userID.String(), rideID.String())
 	return nil
 }
 

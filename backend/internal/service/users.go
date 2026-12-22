@@ -137,6 +137,7 @@ func (s *Svc) DeleteMe(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
+	s.Hub.Disconnect(id.String(), "")
 	s.removeFiles(files...)
 	return nil
 }

@@ -35,6 +35,7 @@ type Conn interface {
 
 // Client is one websocket connection with a single-writer send queue.
 type Client struct {
+	UserID    string // set before Hub.Join; used by Hub.Disconnect
 	conn      Conn
 	send      chan []byte
 	closeOnce sync.Once
@@ -111,6 +112,11 @@ func (c *Client) writePump() {
 			return
 		case msg := <-c.send:
 			_ = c.conn.SetWriteDeadline(time.Now().Add(writeWait))
+			if msg == nil { // queued by Hub.Disconnect: everything before it is flushed
+				_ = c.conn.WriteMessage(websocket.CloseMessage,
+					websocket.FormatCloseMessage(websocket.ClosePolicyViolation, "access revoked"))
+				return
+			}
 			if err := c.conn.WriteMessage(websocket.TextMessage, msg); err != nil {
 				return
 			}
@@ -148,6 +154,34 @@ func (h *Hub) Leave(room string, c *Client) {
 		if len(m) == 0 {
 			delete(h.rooms, room)
 		}
+	}
+}
+
+// Disconnect removes userID's clients from room ("" = every room) and closes
+// them after their queued messages are sent. Safe for nil hubs (tests).
+func (h *Hub) Disconnect(userID, room string) {
+	if h == nil {
+		return
+	}
+	var kicked []*Client
+	h.mu.Lock()
+	for name, clients := range h.rooms {
+		if room != "" && name != room {
+			continue
+		}
+		for c := range clients {
+			if c.UserID == userID {
+				kicked = append(kicked, c)
+				delete(clients, c)
+			}
+		}
+		if len(clients) == 0 {
+			delete(h.rooms, name)
+		}
+	}
+	h.mu.Unlock()
+	for _, c := range kicked {
+		c.sendRaw(nil)
 	}
 }
 
