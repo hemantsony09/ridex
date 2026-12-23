@@ -1,4 +1,5 @@
-// Command cms manages the website CMS: the admin password and content import.
+// Command cms manages the website CMS: the admin password, content import and a
+// render of the public pages from fixture posts.
 package main
 
 import (
@@ -7,13 +8,14 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/gin-gonic/gin"
 	"github.com/lakhansoni126/ridex/backend/internal/cms"
 	"github.com/lakhansoni126/ridex/backend/internal/config"
 	"github.com/lakhansoni126/ridex/backend/internal/db"
 	"golang.org/x/term"
 )
 
-const usage = "usage: cms admin | cms import <content dir>"
+const usage = "usage: cms admin | cms import <content dir> | cms render <out dir>"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -23,6 +25,10 @@ func main() {
 }
 
 func run(args []string) error {
+	if len(args) == 2 && args[0] == "render" { // needs no database
+		gin.SetMode(gin.ReleaseMode)
+		return cms.RenderFixtures(config.Load().SiteDir, args[1])
+	}
 	admin := len(args) == 1 && args[0] == "admin"
 	if !admin && !(len(args) == 2 && args[0] == "import") {
 		return errors.New(usage)

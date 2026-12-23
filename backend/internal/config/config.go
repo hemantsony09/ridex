@@ -19,6 +19,7 @@ type Config struct {
 	AccessTTL          time.Duration
 	RefreshTTL         time.Duration
 	StorageRoot        string
+	SiteDir            string // page templates built by website/ (dist/cms)
 	MediaMaxBytes      int64
 	CORSOrigins        []string
 	Addr               string
@@ -33,6 +34,7 @@ func Load() Config {
 		AccessTTL:          time.Duration(envInt("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", 30)) * time.Minute,
 		RefreshTTL:         time.Duration(envInt("JWT_REFRESH_TOKEN_EXPIRE_DAYS", 30)) * 24 * time.Hour,
 		StorageRoot:        env("STORAGE_ROOT", "../storage"),
+		SiteDir:            env("SITE_DIR", "../website/dist/cms"),
 		MediaMaxBytes:      int64(envInt("MEDIA_MAX_UPLOAD_MB", 10)) * 1024 * 1024,
 		CORSOrigins:        splitTrim(env("CORS_ORIGINS", "*")),
 		Addr:               ":" + env("API_PORT", "8000"),

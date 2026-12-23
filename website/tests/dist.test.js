@@ -1,11 +1,13 @@
-// Checks the build output (run `npm run build` first).
+// Checks the built site. Without DIST it checks the build output (run `npm run build` first),
+// whose pages are Go templates. CI sets DIST to the pages the backend renders (cms render).
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const dist = path.join(__dirname, '..', 'dist');
+const dist = path.resolve(process.env.DIST ?? path.join(__dirname, '..', 'dist'));
+const rendered = { skip: !process.env.DIST && 'needs pages rendered by the backend (CI sets DIST)' };
 const pages = fs.readdirSync(dist, { recursive: true }).filter((f) => f.endsWith('.html'));
 const read = (f) => fs.readFileSync(path.join(dist, f), 'utf8');
 // URL path -> file, as nginx try_files resolves it: $uri, $uri.html, $uri/index.html.
@@ -22,7 +24,7 @@ test('no inline script or style (CSP default-src self) and nothing third-party i
   }
 });
 
-test('internal links, assets and sitemap entries resolve', () => {
+test('internal links, assets and sitemap entries resolve', rendered, () => {
   for (const f of pages) {
     for (const [, url] of read(f).matchAll(/\s(?:href|src)="(\/[^"]*)"/g)) {
       const [target, hash] = url.split('#');
@@ -40,7 +42,7 @@ test('internal links, assets and sitemap entries resolve', () => {
   }
 });
 
-test('every page has a unique title and description; JSON-LD parses', () => {
+test('every page has a unique title and description; JSON-LD parses', rendered, () => {
   const seen = new Set();
   for (const f of pages) {
     const html = read(f);
@@ -53,7 +55,7 @@ test('every page has a unique title and description; JSON-LD parses', () => {
   }
 });
 
-test('manifest icons exist and inline SVG mask ids are unique per page', () => {
+test('manifest icons exist and inline SVG mask ids are unique per page', rendered, () => {
   for (const { src } of JSON.parse(read('manifest.json')).icons) assert.ok(fs.existsSync(file(src)), src);
   for (const f of pages) {
     const ids = [...read(f).matchAll(/<mask id="([^"]+)"/g)].map((m) => m[1]);
@@ -62,8 +64,9 @@ test('manifest icons exist and inline SVG mask ids are unique per page', () => {
   }
 });
 
-test('drafts stay unpublished, posts have lastmod and robots.txt keeps the API blocked', () => {
-  const source = path.join(__dirname, '..', 'src', 'content', 'blog');
+test('drafts stay unpublished, posts have lastmod and robots.txt keeps the API blocked', rendered, () => {
+  // The posts that were rendered: the backend's fixtures in CI.
+  const source = path.resolve(process.env.BLOG_DIR ?? path.join(__dirname, '..', '..', 'backend', 'internal', 'cms', 'fixtures'));
   for (const name of fs.readdirSync(source)) {
     const draft = /^draft:\s*true\s*$/m.test(fs.readFileSync(path.join(source, name), 'utf8').split('---')[1]);
     const slug = name.replace(/\.md$/, '');
@@ -72,4 +75,11 @@ test('drafts stay unpublished, posts have lastmod and robots.txt keeps the API b
   }
   for (const [entry] of read('sitemap.xml').matchAll(/<url><loc>[^<]*\/blog\/.*?<\/url>/g)) assert.match(entry, /<lastmod>\d{4}-\d\d-\d\d<\/lastmod>/);
   assert.match(read('robots.txt'), /^User-agent: \*\n(.*\n)*?Disallow: \/api\/\n[\s\S]*Sitemap: https:\/\/goridex\.in\/sitemap\.xml$/m);
+});
+
+test('the build has a template for every page in cms/pages.json', { skip: !!process.env.DIST && 'build output only' }, () => {
+  const { pages: fixed, post, notFound } = JSON.parse(read('cms/pages.json'));
+  for (const name of [post, notFound, ...Object.values(fixed).map((p) => p.template)]) assert.ok(fs.existsSync(path.join(dist, 'cms', name)), name);
+  for (const { template } of Object.values(fixed)) assert.match(read(`cms/${template}`), /<title>\{\{\.Title\}\}<\/title>/, template);
+  assert.doesNotMatch(read('404.html'), /\{\{/);
 });

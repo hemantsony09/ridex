@@ -3,10 +3,10 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/validate-dist.mjs && node admin/build.mjs",
+    "build": "astro build && node scripts/cms-templates.mjs && node admin/build.mjs",
     "validate": "node scripts/validate-dist.mjs",
     "preview": "astro preview",
-    "test": "node --test tests/lead.test.js tests/dist.test.js tests/validate.test.js tests/admin.test.js tests/receive.test.js tests/publish.test.js tests/build.test.js",
+    "test": "node --test tests/lead.test.js tests/dist.test.js tests/validate.test.js tests/admin.test.js tests/receive.test.js tests/publish.test.js",
     "build:admin": "node admin/build.mjs"
   },
   "dependencies": {

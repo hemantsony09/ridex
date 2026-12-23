@@ -6,30 +6,11 @@ import '@fontsource/jost/latin-500-italic.css';
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import { features } from '../data/features.js';
-import { getPosts } from '../data/posts.js';
-import { pageSeo, parseSchema } from '../data/seo.js';
 
-// path: public URL of this page. crumbs: [[name, path]] after Home, for BreadcrumbList.
-// page: key of src/content/seo/<page>.json. schema: a post's own JSON-LD text. image: social card.
-const { page, path, type = 'website', crumbs, jsonLd = [], schema, image, imageAlt } = Astro.props;
-const seo = page ? pageSeo(page) : {};
-const title = seo.title?.trim() || Astro.props.title;
-const description = seo.description?.trim() || Astro.props.description;
-const noindex = seo.noindex || Astro.props.noindex;
-const abs = (p) => new URL(p, Astro.site).href;
-const extra = [seo.schema, schema].map(parseSchema);
-const graph = [...jsonLd, ...extra.flatMap((s) => s.nodes)];
-const invalid = extra.map((s) => s.invalid).filter(Boolean);
-if (crumbs) {
-  graph.push({
-    '@type': 'BreadcrumbList',
-    itemListElement: [['Home', '/'], ...crumbs].map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(p) })),
-  });
-}
-const escape = (json) => json.replace(/</g, '\\u003c');
-const ld = escape(JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }));
-const social = abs(image || '/og-image.png');
-const latest = (await getPosts()).slice(0, 5);
+// Every page but the 404 is a Go html/template: the text in {{...}} is filled by
+// backend/internal/cms from src/data/pages.js and the CMS database.
+// fixed: a plain static page (the 404), which takes title and description from its props.
+const { fixed = false, title, description, type = 'website' } = Astro.props;
 const current = (href) => (Astro.url.pathname.replace(/\.html$/, '').startsWith(href) ? 'page' : undefined);
 const links = [['/features', 'Features'], ['/blog', 'Journal']];
 ---
@@ -39,31 +20,50 @@ const links = [['/features', 'Features'], ['/blog', 'Journal']];
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script is:inline src="/theme.js"></script>
-<title>{title}</title>
-<meta name="description" content={description}>
-{noindex && <meta name="robots" content="noindex">}
-{path && <link rel="canonical" href={abs(path)}>}
-{path && <meta property="og:url" content={abs(path)}>}
-<meta property="og:type" content={type}>
-<meta property="og:site_name" content="RIDEX">
-<meta property="og:title" content={title}>
-<meta property="og:description" content={description}>
-<meta property="og:image" content={social}>
-{!image && <meta property="og:image:width" content="1200">}
-{!image && <meta property="og:image:height" content="630">}
-<meta property="og:image:alt" content={image ? imageAlt || title : 'RIDEX logo: two roads crossing, on racing green'}>
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content={title}>
-<meta name="twitter:description" content={description}>
-<meta name="twitter:image" content={social}>
+{fixed ? (
+  <Fragment>
+    <title>{title}</title>
+    <meta name="description" content={description}>
+    <meta name="robots" content="noindex">
+  </Fragment>
+) : (
+  <Fragment>
+    <title>{'{{.Title}}'}</title>
+    <meta name="description" content="{{.Description}}">
+    <Fragment set:html="{{if .Noindex}}" />
+    <meta name="robots" content="noindex">
+    <Fragment set:html="{{end}}" />
+    <link rel="canonical" href="{{.URL}}">
+    <meta property="og:url" content="{{.URL}}">
+    <meta property="og:type" content={type}>
+    <meta property="og:site_name" content="RIDEX">
+    <meta property="og:title" content="{{.Title}}">
+    <meta property="og:description" content="{{.Description}}">
+    <meta property="og:image" content="{{.Image}}">
+    <Fragment set:html="{{if .DefaultImage}}" />
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <Fragment set:html="{{end}}" />
+    <meta property="og:image:alt" content="{{.ImageAlt}}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{.Title}}">
+    <meta name="twitter:description" content="{{.Description}}">
+    <meta name="twitter:image" content="{{.Image}}">
+  </Fragment>
+)}
 <meta name="theme-color" content="#0F2E27">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json">
 <script is:inline src="/ui.js" defer></script>
-{graph.length > 0 && <script is:inline type="application/ld+json" set:html={ld} />}
-{invalid.map((text) => <script is:inline type="application/ld+json" set:html={escape(text)} />)}
+{!fixed && (
+  <Fragment>
+    <Fragment set:html="{{if .JSONLD}}" />
+    <script is:inline type="application/ld+json" set:html="{{.JSONLD}}" />
+    <Fragment set:html="{{end}}" />
+  </Fragment>
+)}
 <slot name="head" />
 </head>
 <body>
@@ -100,7 +100,13 @@ const links = [['/features', 'Features'], ['/blog', 'Journal']];
       <nav aria-labelledby="f-journal">
         <h2 id="f-journal">Journal</h2>
         <a href="/blog">All articles</a>
-        {latest.map((p) => <a href={`/blog/${p.id}`}>{p.data.title}</a>)}
+        {!fixed && (
+          <Fragment>
+            <Fragment set:html="{{range .Latest}}" />
+            <a href="/blog/{{.Slug}}">{'{{.Title}}'}</a>
+            <Fragment set:html="{{end}}" />
+          </Fragment>
+        )}
       </nav>
       <nav aria-labelledby="f-more">
         <h2 id="f-more">RIDEX</h2>

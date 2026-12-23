@@ -5,21 +5,24 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"image"
 	"image/jpeg"
 	"image/png"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sync"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/lakhansoni126/ridex/backend/internal/httpx"
 )
 
 const (
 	maxImageBytes = 5 << 20
-	maxImageSide  = 4096 // the editor downsizes to 2400; this bounds decode memory
+	maxImageSide  = 2400 // what the editor downsizes to; this bounds decode memory
 )
 
 var imageNamePattern = regexp.MustCompile(`^[a-f0-9]{32}\.(jpg|png)$`)
@@ -66,7 +69,7 @@ func processImage(data []byte) (processedImage, error) {
 		return out, damaged
 	}
 	if cfg.Width < 1 || cfg.Height < 1 || cfg.Width > maxImageSide || cfg.Height > maxImageSide {
-		return out, httpx.BadRequest("the picture is larger than 4096 pixels on one side")
+		return out, httpx.BadRequest("the picture is larger than 2400 pixels on one side")
 	}
 	decodeMu.Lock()
 	defer decodeMu.Unlock()
@@ -120,6 +123,38 @@ func (s *Store) saveImage(ctx context.Context, dir string, data []byte) (string,
 		return "", err
 	}
 	return "/uploads/" + img.Name, nil
+}
+
+// deleteImage removes a picture that no post (drafts included) or page mentions.
+func (s *Store) deleteImage(ctx context.Context, dir, name string) error {
+	err := s.write(ctx, func(tx pgx.Tx) error {
+		var used bool
+		// name has passed imageNamePattern, so it holds no LIKE wildcards.
+		err := tx.QueryRow(ctx, `
+			SELECT EXISTS(SELECT 1 FROM cms_posts WHERE cover || body_md || schema_json LIKE '%' || $1 || '%')
+			    OR EXISTS(SELECT 1 FROM cms_pages WHERE schema_json LIKE '%' || $1 || '%')`, name).Scan(&used)
+		if err != nil {
+			return err
+		}
+		if used {
+			return httpx.Conflict("this picture is used by a post or page; remove it there and save first")
+		}
+		tag, err := tx.Exec(ctx, `DELETE FROM cms_images WHERE name=$1`, name)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return httpx.NotFound("picture not found")
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
 }
 
 func (s *Store) imageURLs(ctx context.Context) ([]string, error) {

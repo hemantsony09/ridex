@@ -49,6 +49,8 @@ storage/posts/*
 storage/avatars/*
 storage/thumbnails/*
 !storage/.gitkeep
+# Website CMS pictures
+storage/cms/
 !storage/posts/.gitkeep
 !storage/avatars/.gitkeep
 !storage/thumbnails/.gitkeep
@@ -63,3 +65,6 @@ website/.astro/
 website/.build-test-*/
 # Editor build output
 website/admin/dist/
+# Pages rendered by `cms render`, and the templates folder of docker compose
+website/rendered/
+/site/

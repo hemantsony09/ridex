@@ -24,6 +24,7 @@ const (
 	cookieName   = "__Host-ridex_admin"
 	csp          = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 	maxJSONBytes = 1 << 20
+	hashWait     = 2 * time.Second // for the bcrypt slot
 )
 
 //go:embed ui
@@ -54,12 +55,23 @@ func newServer(db *pgxpool.Pool, storageRoot string) *server {
 	}
 }
 
-// NewHTTPServer builds the admin listener. It touches neither the database nor
-// the disk until a request needs them.
-func NewHTTPServer(db *pgxpool.Pool, storageRoot string) *http.Server {
+// NewHTTPServer builds the CMS listener: the public website on goridex.in and
+// the admin screens on admin.goridex.in. It touches neither the database nor the
+// disk until a request needs them.
+func NewHTTPServer(db *pgxpool.Pool, storageRoot, siteDir string) *http.Server {
+	s := newServer(db, storageRoot)
+	admin := s.routes()
+	// The admin's store, so its saves drop the public cache at once.
+	public := newSite(newCache(s.store, &s.store.changes), siteDir, MediaDir(storageRoot)).routes()
 	return &http.Server{
-		Addr:              Addr,
-		Handler:           newServer(db, storageRoot).routes(),
+		Addr: Addr,
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if publicHosts[r.Host] {
+				public.ServeHTTP(w, r)
+				return
+			}
+			admin.ServeHTTP(w, r) // answers 404 to any other host
+		}),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       60 * time.Second,
 		WriteTimeout:      60 * time.Second,
@@ -114,6 +126,18 @@ func (s *server) routes() *gin.Engine {
 		p, err := s.store.Post(c.Request.Context(), id)
 		reply(c, p, err)
 	})
+	a.DELETE("/api/posts/:id", func(c *gin.Context) {
+		id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+		if err != nil {
+			httpx.Fail(c, httpx.NotFound("post not found"))
+			return
+		}
+		if err := s.store.DeletePost(c.Request.Context(), id); err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		httpx.NoContent(c)
+	})
 	a.POST("/api/posts", func(c *gin.Context) {
 		var in Post
 		if httpx.Bind(c, &in) {
@@ -135,6 +159,18 @@ func (s *server) routes() *gin.Engine {
 		reply(c, urls, err)
 	})
 	a.POST("/api/images", s.upload)
+	a.DELETE("/api/images/:name", func(c *gin.Context) {
+		name := c.Param("name")
+		if !imageNamePattern.MatchString(name) {
+			httpx.Fail(c, httpx.NotFound("picture not found"))
+			return
+		}
+		if err := s.store.deleteImage(c.Request.Context(), s.dir, name); err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		httpx.NoContent(c)
+	})
 	a.GET("/api/pages", s.pages)
 	a.POST("/api/pages", func(c *gin.Context) {
 		var in PageSEO
@@ -248,6 +284,9 @@ func (s *server) login(c *gin.Context) {
 	select {
 	case s.hashing <- struct{}{}:
 	case <-ctx.Done():
+		return
+	case <-time.After(hashWait):
+		httpx.Fail(c, httpx.E(http.StatusServiceUnavailable, "sign-in is busy, try again shortly"))
 		return
 	}
 	ok, err := s.store.checkPassword(ctx, in.Password)

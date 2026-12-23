@@ -166,7 +166,8 @@ export function validate(dist) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const errors = validate(fileURLToPath(new URL('../dist', import.meta.url)));
+  // Takes the rendered site (cms render <dir>): `npm run validate -- <dir>`.
+  const errors = validate(process.argv[2] ?? fileURLToPath(new URL('../dist', import.meta.url)));
   if (errors.length) {
     const report = `The website was not published. Please fix:\n\n${errors.map((e) => `- ${e}`).join('\n')}\n`;
     console.error(report);

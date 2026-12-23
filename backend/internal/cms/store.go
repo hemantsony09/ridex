@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"sync/atomic"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -14,7 +15,8 @@ import (
 
 // Store reads and writes the cms_* tables.
 type Store struct {
-	db *pgxpool.Pool
+	db      *pgxpool.Pool
+	changes atomic.Uint64 // counts writes, so the public cache knows it is stale
 }
 
 func NewStore(db *pgxpool.Pool) *Store { return &Store{db: db} }
@@ -26,6 +28,8 @@ var errStale = httpx.Conflict("this was changed elsewhere since you opened it; r
 const writeLock int64 = 0x52494445580005
 
 func (s *Store) write(ctx context.Context, fn func(pgx.Tx) error) error {
+	// Counted even when it fails: a commit can succeed and still report an error.
+	defer s.changes.Add(1)
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, writeLock); err != nil {
 			return err
@@ -184,6 +188,20 @@ func (s *Store) SavePost(ctx context.Context, in Post) (Post, error) {
 		return Post{}, err
 	}
 	return p, nil
+}
+
+// DeletePost removes a post, published or not.
+func (s *Store) DeletePost(ctx context.Context, id int64) error {
+	return s.write(ctx, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `DELETE FROM cms_posts WHERE id=$1`, id)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return httpx.NotFound("post not found")
+		}
+		return nil
+	})
 }
 
 // uniqueTitle rejects a title another page or post already renders with.

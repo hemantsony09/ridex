@@ -1,5 +1,5 @@
-// Package cms is the database-backed website CMS: content validation, storage
-// and the password-protected admin screens on admin.goridex.in.
+// Package cms is the database-backed website CMS: content validation, storage,
+// the public pages on goridex.in and the admin screens on admin.goridex.in.
 package cms
 
 import (
@@ -76,7 +76,7 @@ type Page struct {
 	MustIndex        bool
 }
 
-// Pages mirrors the fixed pages in website/src/pages.
+// Pages mirrors the fixed pages in website/src/data/pages.js.
 var Pages = []Page{
 	{"home", "/", "RIDEX: Group Ride App for Cars and Motorcycles in India", true},
 	{"features", "/features", "RIDEX Features: Group Rides, Live Map, Feed and Recording", true},

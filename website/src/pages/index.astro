@@ -6,15 +6,7 @@ import Tulip from '../components/Tulip.astro';
 import FeatureRows from '../components/FeatureRows.astro';
 import PostList from '../components/PostList.astro';
 import Cta from '../components/Cta.astro';
-import { getPosts } from '../data/posts.js';
 
-const posts = await getPosts();
-const description = 'RIDEX is an Android app for car and motorcycle riders: public or private group rides with join codes, a live map, location sharing, a community feed and ride recording.';
-const org = 'https://goridex.in/#organization';
-const jsonLd = [
-  { '@type': 'Organization', '@id': org, name: 'RIDEX', url: 'https://goridex.in/', logo: 'https://goridex.in/icons/icon-512.png' },
-  { '@type': 'MobileApplication', name: 'RIDEX', url: 'https://goridex.in/', operatingSystem: 'Android', applicationCategory: 'SocialNetworkingApplication', description, publisher: { '@id': org } },
-];
 const steps = [
   ['start', 'Create', 'Name the ride and draw the day.', 'Choose public or private, schedule a start time and drop a meeting point and destination on the map.'],
   ['junction', 'Invite', 'Six characters, the whole crew.', 'Send the join code to your group. Cars and motorcycles join the same ride.'],
@@ -30,7 +22,7 @@ const faq = [
   ['Can I delete my account?', 'Yes, from the Profile tab in the app. Your profile is anonymised and your posts, comments, likes and friendships are removed. The Privacy Policy lists what is kept.'],
 ];
 ---
-<Base page="home" title="RIDEX: Group Ride App for Cars and Motorcycles in India" description={description} path="/" jsonLd={jsonLd}>
+<Base>
   <div class="drive">
     <div class="drive-stage">
       <Contours class="drive-contours" seed={4} />
@@ -160,7 +152,7 @@ const faq = [
       <p class="kicker">Journal</p>
       <h2 id="blog-title" class="display">Notes from <em>the road.</em></h2>
     </header>
-    <PostList posts={posts} />
+    <PostList />
   </section>
 
   <Cta />

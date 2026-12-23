@@ -88,9 +88,9 @@ func main() {
 		MaxHeaderBytes: 1 << 20,
 	}
 
-	// The website admin has its own listener. It is optional: a failure here
+	// The website and its admin have their own listener. It is optional: a failure here
 	// is logged and the app API keeps running.
-	cmsSrv := cms.NewHTTPServer(pool, cfg.StorageRoot)
+	cmsSrv := cms.NewHTTPServer(pool, cfg.StorageRoot, cfg.SiteDir)
 	go func() {
 		if err := cmsSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("cms listener failed", "addr", cmsSrv.Addr, "err", err)

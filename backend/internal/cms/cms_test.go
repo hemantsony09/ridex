@@ -167,6 +167,8 @@ func TestGuardAuthAndLoginLimit(t *testing.T) {
 		{"POST", adminHost, "null", "/api/posts", http.StatusForbidden},
 		{"POST", adminHost, adminOrigin, "/login", http.StatusTooManyRequests},
 		{"POST", adminHost, adminOrigin, "/signup", http.StatusNotFound},
+		{"DELETE", adminHost, adminOrigin, "/api/posts/1", http.StatusUnauthorized},
+		{"DELETE", adminHost, "", "/api/images/a.png", http.StatusForbidden},
 	}
 	for _, c := range cases {
 		if w := do(c.method, c.host, c.origin, c.path); w.Code != c.want {
@@ -177,6 +179,11 @@ func TestGuardAuthAndLoginLimit(t *testing.T) {
 	if h.Get("Clear-Site-Data") != `"storage"` || h.Get("Referrer-Policy") != "same-origin" ||
 		h.Get("Content-Security-Policy") != csp || !strings.Contains(h.Get("X-Robots-Tag"), "noindex") {
 		t.Errorf("headers = %v", h)
+	}
+	s.limiter.Reset("192.0.2.1")
+	s.hashing <- struct{}{} // another sign-in holds the bcrypt slot
+	if w := do("POST", adminHost, adminOrigin, "/login"); w.Code != http.StatusServiceUnavailable {
+		t.Errorf("busy login = %d, want 503", w.Code)
 	}
 }
 

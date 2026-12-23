@@ -1,18 +1,30 @@
 ---
 import PostArt from './PostArt.astro';
-import { readingTime } from '../data/posts.js';
-const { posts, heading = 'h3', lead = true } = Astro.props;
+// A Go template loop: `from` is the list to show, .Posts or .Related.
+const { from = '.Posts', heading = 'h3', lead = true } = Astro.props;
 const H = heading;
+// Covers are drawn at build time; the server picks one per post (.Art, 1 to 12).
+const variants = Array.from({ length: 12 }, (_, i) => i + 1);
 ---
 <ul class:list={['journal', { 'journal-lead': lead }]}>
-  {posts.map((p) => (
-    <li class="story reveal">
-      {p.data.cover ? <img class="art" src={p.data.cover} alt={p.data.coverAlt ?? ''} loading="lazy"> : <PostArt order={p.art} />}
-      <div>
-        <p class="kicker">{p.data.tag} · {readingTime(p)}</p>
-        <H class="story-title"><a class="cover" href={`/blog/${p.id}`}>{p.data.title}</a></H>
-        <p>{p.data.description}</p>
-      </div>
-    </li>
-  ))}
+  <Fragment set:html={`{{range ${from}}}`} />
+  <li class="story reveal">
+    <Fragment set:html="{{if .Cover}}" />
+    <img class="art" src="{{.Cover}}" alt="{{.CoverAlt}}" loading="lazy">
+    <Fragment set:html="{{else}}" />
+    {variants.map((n) => (
+      <Fragment>
+        <Fragment set:html={`{{if eq .Art ${n}}}`} />
+        <PostArt order={n} label="{{.No}}" />
+        <Fragment set:html="{{end}}" />
+      </Fragment>
+    ))}
+    <Fragment set:html="{{end}}" />
+    <div>
+      <p class="kicker">{'{{.Tag}}'} · {'{{.ReadingTime}}'}</p>
+      <H class="story-title"><a class="cover" href="/blog/{{.Slug}}">{'{{.Title}}'}</a></H>
+      <p>{'{{.Description}}'}</p>
+    </div>
+  </li>
+  <Fragment set:html="{{end}}" />
 </ul>

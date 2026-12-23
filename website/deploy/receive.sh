@@ -2,7 +2,8 @@
 # Forced command of the publishing SSH key (user ridexweb). It can do two things:
 #   publish   read a .tar.gz of website/dist from stdin and make it the live website
 #   rollback  go back to the previous release
-# setup.sh installs it, owned by root, as /usr/local/bin/ridexweb-receive.
+# Part of the static website that `setup.sh rollback` returns to; installed on the server
+# as /usr/local/bin/ridexweb-receive.
 set -euo pipefail
 export LC_ALL=C
 umask 022

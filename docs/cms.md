@@ -7,46 +7,94 @@ schema: `005_cms.sql`.
 
 ## Server setup
 
-1. Publish the port on the loopback interface only, in `docker-compose.yml`
-   under `api.ports`:
+nginx on the server proxies the pages of goridex.in, and all of
+admin.goridex.in, to port 8001, which must be published on the loopback
+interface only. `website/deploy/setup.sh` writes that config and checks the port.
+It needs the site files and certificates of the earlier static website, and
+changes neither.
 
-   ```yaml
-   - "127.0.0.1:8001:8001"
-   ```
+### One-time cutover
 
-2. nginx for `admin.goridex.in` (with TLS):
+`/opt/ridex-deploy/deploy.sh` resets the server checkout to `origin/main`, so
+merge and push to `main` first. It also rewrites the port lines of
+`docker-compose.yml` with `sed`; editing them on the server does not last. If
+`setup.sh` reports that port 8001 is not published on 127.0.0.1, fix
+`deploy.sh`.
 
-   ```nginx
-   client_max_body_size 6m;
-   location / {
-       proxy_pass http://127.0.0.1:8001;
-       proxy_set_header Host $host;
-       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-   }
-   ```
-
-   Do not add other CSP or Referrer-Policy headers; the app sends its own.
-   Requests with any other Host get 404.
-
-3. Create the account (also how to reset a lost password; it signs out every session):
+1. On the server, create the templates folder and set it in `/opt/ridex/.env`
+   (edit the file; keep one `SITE_DIR` line):
 
    ```sh
-   docker compose exec api /app/cms admin
+   sudo install -d -m 755 /var/lib/goridex/templates
+   sudo nano /opt/ridex/.env    # SITE_DIR=/var/lib/goridex/templates
    ```
 
-4. Import the current content. The folder needs `blog/`, `seo/`, optionally
-   `robots.json` and `uploads/`: use a checkout of the content repository if it
-   is newer than `website/src/content`. From the repository root:
+2. Deploy the backend:
 
    ```sh
-   docker compose cp website/src/content api:/tmp/content
-   docker compose cp website/public/uploads api:/tmp/content/uploads  # if it exists
-   docker compose exec api /app/cms import /tmp/content
+   sudo bash /opt/ridex-deploy/deploy.sh
+   cd /opt/ridex && sudo docker compose up -d --build api && sudo docker compose port api 8001
+   ```
+
+   The last command must print `127.0.0.1:8001`.
+
+3. Create the account (also how to reset a lost password; it signs out every
+   session):
+
+   ```sh
+   cd /opt/ridex && sudo docker compose exec api /app/cms admin
+   ```
+
+4. Upload from your PC (Git Bash, repository root). For `content`, use a fresh
+   clone of the content repository if the old editor has published to it,
+   otherwise `website/src/content`:
+
+   ```sh
+   (cd website && npm ci && npm run build)
+   H=ubuntu@130.210.24.87
+   ssh $H 'rm -rf goridex-site && mkdir -p goridex-site/assets goridex-site/templates goridex-site/content'
+   scp -r website/dist/. $H:goridex-site/assets/
+   scp -r website/dist/cms/. $H:goridex-site/templates/
+   scp website/deploy/setup.sh scripts/backup.sh $H:goridex-site/
+   scp -r website/src/content/. $H:goridex-site/content/    # or ../ridex-content/.
+   ```
+
+   `setup.sh` leaves `assets/cms` out of the web root.
+
+5. On the server, import the content. The folder needs `blog/`, `seo/`,
+   optionally `robots.json` and `uploads/`:
+
+   ```sh
+   cd /opt/ridex
+   sudo docker compose exec api rm -rf /tmp/content
+   sudo docker compose cp /home/ubuntu/goridex-site/content api:/tmp/content
+   sudo docker compose exec api /app/cms import /tmp/content
    ```
 
    Existing posts, page settings and robots rules are skipped. WebP pictures
    must be converted to JPEG or PNG first. JPEGs are re-encoded without EXIF, so
    rotate any that rely on it.
+
+6. Switch the website:
+
+   ```sh
+   sudo bash /home/ubuntu/goridex-site/setup.sh
+   ```
+
+   It changes nginx only after port 8001 answers 200 for every sitemap address.
+   Then disable the publish workflow of the content repository: nginx no longer
+   serves what it publishes.
+
+### Later releases, rollback, backups
+
+- New website build: repeat the upload (without `content`), then run `setup.sh`.
+  If the API changed, deploy it first.
+- `sudo bash /home/ubuntu/goridex-site/setup.sh rollback` returns to the static
+  website and the old editor. Edits made in the CMS stay in the database but are
+  not shown. Running `setup.sh` again switches back.
+- A systemd timer (`goridex-backup.timer`) writes `pg_dump -Fc` and
+  `storage/cms` archives to `/var/backups/goridex` (root only) every night and
+  keeps 14 of each.
 
 ## Security model
 
@@ -73,6 +121,6 @@ robots, err := store.Robots(ctx)
   `json.RawMessage`, not as a string, when using `html/template`).
 - Text fields are not HTML-escaped: render them through `html/template`.
 - Robots: always emit a `*` group, add `Disallow: /api/` to every group and
-  append the `Sitemap:` line, as `website/src/pages/robots.txt.js` does.
+  append the `Sitemap:` line.
 - Sitemap: skip drafts and `Noindex` posts and pages.
 - Pictures: serve `/uploads/<name>` from `cms.MediaDir(storageRoot)`.

@@ -10,8 +10,8 @@ let dirty = false;
 
 const say = (text) => { $('message').textContent = text; };
 
-async function api(url, body) {
-  const options = {};
+async function api(url, body, method = 'GET') {
+  const options = { method };
   if (body instanceof FormData) Object.assign(options, { method: 'POST', body });
   else if (body) Object.assign(options, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const res = await fetch(url, options);
@@ -77,6 +77,7 @@ async function openPost(p) {
   postForm.elements.slug.readOnly = p.locked;
   $('preview').replaceChildren();
   dirty = false;
+  $('delete-post').hidden = !p.id;
   show('editor');
   await listImages();
 }
@@ -109,8 +110,29 @@ postForm.addEventListener('submit', run(async () => {
   post = await api('/api/posts', body);
   fill(postForm, { ...post, position: post.position || '' });
   postForm.elements.slug.readOnly = post.locked;
+  $('delete-post').hidden = false;
   dirty = false;
   say('Saved.');
+}));
+
+$('delete-post').addEventListener('click', run(async () => {
+  if (!confirm(`Delete "${post.title}" for good? Its page leaves the website.`)) return;
+  await api(`/api/posts/${post.id}`, undefined, 'DELETE');
+  dirty = false;
+  await listPosts();
+  say('Deleted.');
+}));
+
+$('delete-image').addEventListener('click', run(async () => {
+  const url = $('images').value;
+  if (!url || !confirm('Delete this picture for good?')) return;
+  await api(`/api/images/${url.split('/').pop()}`, undefined, 'DELETE');
+  if (postForm.elements.cover.value === url) {
+    postForm.elements.cover.value = '';
+    dirty = true;
+  }
+  await listImages();
+  say('Picture deleted.');
 }));
 
 $('preview-button').addEventListener('click', run(async () => {

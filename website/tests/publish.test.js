@@ -71,10 +71,43 @@ test('setup.sh redirects old addresses to clean ones, once and only within the s
   for (const uri of ['/', '/features', '/?q=a.html', '/blog?x=/', '/sitemap.xml', '/api/v1/leads']) assert.strictEqual(redirect(uri), null, uri);
 });
 
-test('setup.sh hides dotfiles, keeps no start-up files for the publisher and refuses a linked releases folder', () => {
+test('setup.sh sends the CMS pages to port 8001 and leaves dotfiles and the certbot site files alone', () => {
   const setup = read('deploy/setup.sh');
   assert.ok(setup.includes('location ~ /\\.(?!well-known) {'));
-  assert.ok(setup.includes('for d in "$DEST" "$DEST/releases" "$ADMIN_DEST"; do'));
-  assert.ok(setup.includes('--no-create-home'));
-  assert.match(setup, /rm -f "\/home\/\$PUBLISHER"\/\.\{bashrc,/);
+  const cms = new RegExp(setup.match(/^location ~ (\^\/\(.*\)\\\$) \{$/m)[1].replace('\\$', '$'));
+  for (const uri of ['/', '/features', '/features/live-map', '/blog', '/blog/a', '/contact', '/privacy', '/terms',
+    '/robots.txt', '/sitemap.xml', '/uploads/a.png']) assert.match(uri, cms);
+  for (const uri of ['/lead.js', '/_astro/a.css', '/og-image.png', '/blogs', '/contact.js', '/api/v1/leads']) assert.doesNotMatch(uri, cms);
+  // Every location that proxies to the CMS passes the real host and visitor address, over any sent ones.
+  const proxied = setup.split(/^location /m).slice(1).map((l) => l.split('\n}')[0]).filter((l) => l.includes('proxy_pass $CMS;'));
+  assert.strictEqual(proxied.length, 3);
+  for (const block of proxied) {
+    assert.match(block, /proxy_set_header Host \\\$(goridex_)?host;/);
+    assert.ok(block.includes('proxy_set_header X-Forwarded-For \\$remote_addr;'));
+  }
+  assert.doesNotMatch(setup, />\s*"\$(ADMIN_)?CONF"|sites-enabled|^\s*certbot /m);
+});
+
+// Runs scripts/backup.sh with a stand-in for docker.
+test('backup.sh keeps 14 of each backup and a failed dump removes none', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'backup-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(dir, 'app/storage/cms'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'out'));
+  for (let i = 10; i < 30; i++) {
+    for (const name of [`db-200001${i}.dump`, `cms-200001${i}.tar.gz`]) fs.writeFileSync(path.join(dir, 'out', name), 'x');
+  }
+  const script = read('../scripts/backup.sh');
+  const run = (docker) => spawnSync('bash', ['-c', `docker() { ${docker}; }\n${script}`],
+    { cwd: dir, encoding: 'utf8', env: { ...process.env, RIDEX_APP: 'app', RIDEX_BACKUPS: 'out' } });
+  const list = (prefix) => fs.readdirSync(path.join(dir, 'out')).filter((f) => f.startsWith(prefix) && !f.endsWith('.part')).sort();
+
+  assert.notStrictEqual(run('return 1').status, 0);
+  assert.strictEqual(list('db-').length, 20);
+  const good = run('echo dump');
+  assert.strictEqual(good.status, 0, good.stderr);
+  for (const prefix of ['db-', 'cms-']) {
+    assert.strictEqual(list(prefix).length, 14, prefix);
+    assert.ok(list(prefix)[0].startsWith(`${prefix}20000117`), prefix);
+  }
 });
