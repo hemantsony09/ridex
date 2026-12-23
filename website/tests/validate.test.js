@@ -15,7 +15,7 @@ async function run(changes = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dist-'));
   const files = {
     'robots.txt': 'User-agent: *\nDisallow: /api/\n',
-    'sitemap.xml': '<urlset><url><loc>https://goridex.in/features.html</loc></url></urlset>',
+    'sitemap.xml': '<urlset><url><loc>https://goridex.in/features</loc></url></urlset>',
     'index.html': page('Home', { head: ld({ '@type': 'Organization' }) }),
     'features.html': page('Features'),
     'blog.html': page('Journal'),
@@ -42,8 +42,8 @@ test('a good build passes', async () => {
 });
 
 const bad = {
-  'a sitemap URL blocked for every bot': [{ 'robots.txt': 'User-agent: *\nDisallow: /feat\n' }, /blocks \/features\.html for \*, Googlebot, Bingbot/],
-  'a sitemap URL blocked for one bot': [{ 'robots.txt': 'User-agent: *\nDisallow:\n\nUser-agent: Bingbot\nDisallow: /*.html$\n' }, /for Bingbot,/],
+  'a sitemap URL blocked for every bot': [{ 'robots.txt': 'User-agent: *\nDisallow: /feat\n' }, /blocks \/features for \*, Googlebot, Bingbot/],
+  'a sitemap URL blocked for one bot': [{ 'robots.txt': 'User-agent: *\nDisallow:\n\nUser-agent: Bingbot\nDisallow: /*tures$\n' }, /for Bingbot,/],
   'noindex on a main page': [{ 'contact.html': page('Contact', { head: '<meta name="robots" content="noindex">' }) }, /Contact page is set to "noindex"/],
   'a duplicate title': [{ 'blog.html': page('Features') }, /same title/],
   'schema that is not JSON': [{ 'blog.html': page('Journal', { head: '<script type="application/ld+json">{oops</script>' }) }, /not valid JSON/],

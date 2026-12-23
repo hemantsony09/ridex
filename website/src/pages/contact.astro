@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Contours from '../components/Contours.astro';
 ---
-<Base page="contact" title="Early Access and Contact | RIDEX" description="Join the RIDEX early-access list for car and motorcycle group rides, or send us a question about the Android app." path="/contact.html" crumbs={[['Early access', '/contact.html']]}>
+<Base page="contact" title="Early Access and Contact | RIDEX" description="Join the RIDEX early-access list for car and motorcycle group rides, or send us a question about the Android app." path="/contact" crumbs={[['Early access', '/contact']]}>
   <script is:inline slot="head" src="/lead.js" defer></script>
   <div class="entry">
     <div class="entry-side">
@@ -37,7 +37,7 @@ import Contours from '../components/Contours.astro';
         <div class="field"><label for="city">City <small>(optional)</small></label><input id="city" name="city" autocomplete="address-level2" maxlength="80"></div>
         <div class="field"><label for="message">Message <small>(optional)</small></label><textarea id="message" name="message" rows="4" maxlength="1000"></textarea></div>
         <div class="trap" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-        <div class="field check"><input id="consent" name="consent" type="checkbox" required><label for="consent">I agree that RIDEX may store these details and contact me about the app, as described in the <a href="/privacy.html#contact-form">Privacy Policy</a>.</label></div>
+        <div class="field check"><input id="consent" name="consent" type="checkbox" required><label for="consent">I agree that RIDEX may store these details and contact me about the app, as described in the <a href="/privacy#contact-form">Privacy Policy</a>.</label></div>
         <p class="error" role="alert" hidden></p>
         <button type="submit" class="button wide">Send</button>
       </form>

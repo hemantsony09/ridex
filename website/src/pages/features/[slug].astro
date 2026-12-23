@@ -9,18 +9,18 @@ export function getStaticPaths() {
   return features.map((f, i) => ({ params: { slug: f.slug }, props: { f, i } }));
 }
 const { f, i } = Astro.props;
-const path = `/features/${f.slug}.html`;
+const path = `/features/${f.slug}`;
 const others = features.filter((x) => x.slug !== f.slug);
 ---
-<Base page={`feature-${f.slug}`} title={`${f.pageTitle} | RIDEX`} description={f.description} path={path} crumbs={[['Features', '/features.html'], [f.title, path]]}>
+<Base page={`feature-${f.slug}`} title={`${f.pageTitle} | RIDEX`} description={f.description} path={path} crumbs={[['Features', '/features'], [f.title, path]]}>
   <div class="page-head feature-head">
     <Contours seed={i + 2} />
     <div class="shell">
       <div>
-        <p class="kicker"><a href="/features.html">Features</a> · 0{i + 1}</p>
+        <p class="kicker"><a href="/features">Features</a> · 0{i + 1}</p>
         <h1 class="display">{f.title}</h1>
         <p class="lead">{f.lead}</p>
-        <p class="actions"><a class="button gold" href="/contact.html">Get early access</a><a class="button ghost" href="/features.html">All features</a></p>
+        <p class="actions"><a class="button gold" href="/contact">Get early access</a><a class="button ghost" href="/features">All features</a></p>
       </div>
       <Mock kind={f.slug} />
     </div>
@@ -34,7 +34,7 @@ const others = features.filter((x) => x.slug !== f.slug);
   <nav class="shell next band-tight" aria-label="Other features">
     <p class="kicker">Keep going</p>
     <ul>
-      {others.map((o) => <li><a href={`/features/${o.slug}.html`}><small>{o.kicker}</small>{o.title}</a></li>)}
+      {others.map((o) => <li><a href={`/features/${o.slug}`}><small>{o.kicker}</small>{o.title}</a></li>)}
     </ul>
   </nav>
   <Cta />

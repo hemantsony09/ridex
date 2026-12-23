@@ -37,7 +37,7 @@ collections:
     format: yaml-frontmatter
     slug: '{{slug}}'
     summary: '{{title}}'
-    preview_path: blog/{{slug}}.html
+    preview_path: blog/{{slug}}
     sortable_fields: [date, title]
     fields:
       - { name: title, label: Title, widget: string, hint: 'The headline. It also sets the web address when the post is first saved.' }

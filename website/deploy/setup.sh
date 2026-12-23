@@ -100,7 +100,6 @@ chmod -R u=rwX,go=rX "$ADMIN_DEST"
 snippet() {
     cat <<EOF
 root $DEST/current;
-index index.html;
 error_page 404 /404.html;
 client_max_body_size 64k;
 
@@ -108,18 +107,38 @@ add_header Content-Security-Policy "default-src 'self'; object-src 'none'; base-
 add_header Strict-Transport-Security "max-age=31536000" always;
 add_header X-Content-Type-Options "nosniff" always;
 
+# Old addresses, in this order. They test \$request_uri (what the visitor asked for),
+# so the files nginx picks internally never redirect again. A Location starting
+# with / gets this host put in front, so these cannot send visitors elsewhere.
+# Pages of the removed website login.
+if (\$request_uri ~ ^/+(signin|signup|account)\.html(\?.*)?\$) {
+    return 301 /;
+}
+# /index.html and /x/index.html
+if (\$request_uri ~ ^/+index\.html(\?.*)?\$) {
+    return 301 /\$1;
+}
+if (\$request_uri ~ ^/*(/[^?]*?)/+index\.html(\?.*)?\$) {
+    return 301 \$1\$2;
+}
+# /x.html
+if (\$request_uri ~ ^/*(/[^?]*)\.html(\?.*)?\$) {
+    return 301 \$1\$2;
+}
+# /x/
+if (\$request_uri ~ ^/*(/[^?]*[^/?])/+(\?.*)?\$) {
+    return 301 \$1\$2;
+}
+
+# /x is served from x.html, also when a folder x/ exists; / from index.html.
+# No \$uri/: nginx would redirect folders to /x/, which redirects back.
 location / {
-    try_files \$uri \$uri/ =404;
+    try_files \$uri \$uri.html \$uri/index.html =404;
 }
 
 # Hidden files are never served (certificate checks under .well-known still are).
 location ~ /\.(?!well-known) {
     return 404;
-}
-
-# Pages of the removed website login.
-location ~ ^/(signin|signup|account)\.html\$ {
-    return 301 /;
 }
 
 # The only API route the website uses. The API sends its own nosniff and CSP;

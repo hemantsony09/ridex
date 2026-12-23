@@ -53,6 +53,24 @@ test('the live check accepts only goridex.in addresses and a plain version', () 
   assert.ok(workflow.includes('[[ $url == https://goridex.in/* ]] ||'));
 });
 
+test('setup.sh redirects old addresses to clean ones, once and only within the site', () => {
+  const rules = [...read('deploy/setup.sh').matchAll(/^if \(\\\$request_uri ~ (.*)\) \{\n {4}return 301 (.*);\n\}$/gm)]
+    .map(([, re, to]) => [new RegExp(re.replace(/\\\$$/, '$')), to.replaceAll('\\$', '$')]);
+  const redirect = (uri) => {
+    const [re, to] = rules.find(([r]) => r.test(uri)) ?? [];
+    return re ? to.replace(/\$(\d)/g, (_, n) => uri.match(re)[n] ?? '') : null;
+  };
+  for (const [from, to] of Object.entries({
+    '/features.html': '/features', '/features/live-map.html?a=1': '/features/live-map?a=1', '/index.html': '/',
+    '/index.html?a=1': '/?a=1', '/features/index.html': '/features', '/features/': '/features', '/blog/a/': '/blog/a',
+    '//evil.example/x.html': '/evil.example/x', '/signin.html': '/', '/account.html?next=x': '/',
+  })) {
+    assert.strictEqual(redirect(from), to, from);
+    assert.strictEqual(redirect(to), null, `${from} loops`);
+  }
+  for (const uri of ['/', '/features', '/?q=a.html', '/blog?x=/', '/sitemap.xml', '/api/v1/leads']) assert.strictEqual(redirect(uri), null, uri);
+});
+
 test('setup.sh hides dotfiles, keeps no start-up files for the publisher and refuses a linked releases folder', () => {
   const setup = read('deploy/setup.sh');
   assert.ok(setup.includes('location ~ /\\.(?!well-known) {'));

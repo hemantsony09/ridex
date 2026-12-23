@@ -6,7 +6,7 @@ import { getPosts } from '../data/posts.js';
 
 const posts = await getPosts();
 ---
-<Base page="blog" title="RIDEX Blog: Group Riding and Road Trip Guides" description="Practical guides for car and motorcycle group rides in India: planning, riding in formation and checks before you set off." path="/blog.html" crumbs={[['Blog', '/blog.html']]}>
+<Base page="blog" title="RIDEX Blog: Group Riding and Road Trip Guides" description="Practical guides for car and motorcycle group rides in India: planning, riding in formation and checks before you set off." path="/blog" crumbs={[['Blog', '/blog']]}>
   <PageHead kicker="The RIDEX journal" title="Notes from" em="the road." lead="Practical guides for riding and driving together." seed={8} />
   <section class="band shell" aria-label="Articles"><PostList posts={posts} heading="h2" /></section>
 </Base>

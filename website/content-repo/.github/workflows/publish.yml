@@ -119,14 +119,15 @@ jobs:
         run: |
           tar -xzf site.tar.gz ./sitemap.xml ./version.txt
           # Both files were built from the content: neither may add curl options or other hosts.
-          get() { curl -fsSg --proto '=https' --retry 5 --retry-delay 3 --retry-all-errors --max-time 20 --url "$1"; }
+          get() { curl -fsSg --proto '=https' --retry 5 --retry-delay 3 --retry-all-errors --max-time 20 "${@:2}" --url "$1"; }
           version=$(cat version.txt)
           [[ $version =~ ^[0-9]+-[0-9]+$ ]]
           [ "$(get https://goridex.in/version.txt)" = "$version" ]
           get https://goridex.in/robots.txt > /dev/null
           grep -o '<loc>[^<]*' sitemap.xml | sed 's/<loc>//' | while read -r url; do
             [[ $url == https://goridex.in/* ]] || { echo "Unexpected address in the sitemap."; exit 1; }
-            get "$url" > /dev/null
+            # A redirect is a failure here: sitemap addresses are the final, extensionless ones.
+            [ "$(get "$url" -o /dev/null -w '%{http_code}')" = 200 ]
           done
 
       - name: Roll back

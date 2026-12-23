@@ -30,8 +30,8 @@ const escape = (json) => json.replace(/</g, '\\u003c');
 const ld = escape(JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }));
 const social = abs(image || '/og-image.png');
 const latest = (await getPosts()).slice(0, 5);
-const current = (href) => (Astro.url.pathname.replace(/\.html$/, '').startsWith(href.replace(/\.html$/, '')) ? 'page' : undefined);
-const links = [['/features.html', 'Features'], ['/blog.html', 'Journal']];
+const current = (href) => (Astro.url.pathname.replace(/\.html$/, '').startsWith(href) ? 'page' : undefined);
+const links = [['/features', 'Features'], ['/blog', 'Journal']];
 ---
 <!doctype html>
 <html lang="en">
@@ -74,7 +74,7 @@ const links = [['/features.html', 'Features'], ['/blog.html', 'Journal']];
     <nav id="menu" aria-label="Main">
       {links.map(([href, name]) => <a class="nav-link" href={href} aria-current={current(href)}>{name}</a>)}
       <span class="nav-rule" aria-hidden="true"></span>
-      <a class="button gold small" href="/contact.html" aria-current={current('/contact.html')}>Early access</a>
+      <a class="button gold small" href="/contact" aria-current={current('/contact')}>Early access</a>
     </nav>
     <button type="button" class="theme-toggle" aria-label="Dark theme" aria-pressed="false" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" /></svg>
@@ -94,19 +94,19 @@ const links = [['/features.html', 'Features'], ['/blog.html', 'Journal']];
       </div>
       <nav aria-labelledby="f-explore">
         <h2 id="f-explore">The app</h2>
-        <a href="/features.html">All features</a>
-        {features.map((f) => <a href={`/features/${f.slug}.html`}>{f.title}</a>)}
+        <a href="/features">All features</a>
+        {features.map((f) => <a href={`/features/${f.slug}`}>{f.title}</a>)}
       </nav>
       <nav aria-labelledby="f-journal">
         <h2 id="f-journal">Journal</h2>
-        <a href="/blog.html">All articles</a>
-        {latest.map((p) => <a href={`/blog/${p.id}.html`}>{p.data.title}</a>)}
+        <a href="/blog">All articles</a>
+        {latest.map((p) => <a href={`/blog/${p.id}`}>{p.data.title}</a>)}
       </nav>
       <nav aria-labelledby="f-more">
         <h2 id="f-more">RIDEX</h2>
-        <a href="/contact.html">Contact</a>
-        <a href="/privacy.html">Privacy</a>
-        <a href="/terms.html">Terms</a>
+        <a href="/contact">Contact</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
       </nav>
     </div>
     <div class="foot-mark"><Logo width={1200} /></div>
