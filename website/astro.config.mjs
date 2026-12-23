@@ -37,7 +37,7 @@ const uploadsOnly = () => {
 
 export default defineConfig({
   site: 'https://goridex.in',
-  // nginx serves /name.html and sends CSP default-src 'self': emit no inline CSS or JS.
+  // Pages are written as name.html; nginx (deploy/setup.sh) serves them at /name, so links leave .html out. It sends CSP default-src 'self': emit no inline CSS or JS.
   build: { format: 'file', inlineStylesheets: 'never' },
   // Shiki highlighting emits inline styles too.
   markdown: { syntaxHighlight: false, processor: satteri({ mdastPlugins: [uploadsOnly], hastPlugins: [alignCells] }) },

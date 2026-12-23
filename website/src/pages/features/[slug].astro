@@ -1,41 +1,48 @@
 ---
 import Base from '../../layouts/Base.astro';
-import Contours from '../../components/Contours.astro';
-import Mock from '../../components/Mock.astro';
+import PageHead from '../../components/PageHead.astro';
+import RideStage from '../../components/RideStage.astro';
+import AppScreen from '../../components/AppScreen.astro';
+import RouteButton from '../../components/RouteButton.astro';
 import Cta from '../../components/Cta.astro';
 import { features } from '../../data/features.js';
 
 export function getStaticPaths() {
-  return features.map((f, i) => ({ params: { slug: f.slug }, props: { f, i } }));
+  return features.map((f) => ({ params: { slug: f.slug }, props: { f } }));
 }
-const { f, i } = Astro.props;
-const path = `/features/${f.slug}.html`;
+const { f } = Astro.props;
+const path = `/features/${f.slug}`;
 const others = features.filter((x) => x.slug !== f.slug);
 ---
-<Base page={`feature-${f.slug}`} title={`${f.pageTitle} | RIDEX`} description={f.description} path={path} crumbs={[['Features', '/features.html'], [f.title, path]]}>
-  <div class="page-head feature-head">
-    <Contours seed={i + 2} />
-    <div class="shell">
-      <div>
-        <p class="kicker"><a href="/features.html">Features</a> · 0{i + 1}</p>
-        <h1 class="display">{f.title}</h1>
-        <p class="lead">{f.lead}</p>
-        <p class="actions"><a class="button gold" href="/contact.html">Get early access</a><a class="button ghost" href="/features.html">All features</a></p>
+<Base page={`feature-${f.slug}`} title={`${f.pageTitle} | RIDEX`} description={f.description} path={path} crumbs={[['Features', '/features'], [f.title, path]]}>
+  {f.slug === 'live-map' ? (
+    <section class="hero" aria-labelledby="feature-title">
+      <div class="shell">
+        <div class="hero-copy">
+          <p class="meta"><a href="/features">Features</a></p>
+          <h1 id="feature-title">{f.title}</h1>
+          <p class="lead">{f.lead}</p>
+          <p class="actions"><a class="button accent" href="/contact">Get early access</a></p>
+        </div>
       </div>
-      <Mock kind={f.slug} />
-    </div>
-  </div>
+      <RideStage />
+    </section>
+  ) : (
+    <PageHead title={f.title} lead={f.lead}>
+      <p class="meta" slot="above"><a href="/features">Features</a></p>
+      <p class="actions"><a class="button accent" href="/contact">Get early access</a></p>
+      <figure class="head-screen" slot="art" data-route-demo={f.slug === 'ride-recording' || undefined}><AppScreen kind={f.slug} /><figcaption>Drawn from the app, not a screenshot. Names and figures are examples.</figcaption>{f.slug === 'ride-recording' && <RouteButton />}</figure>
+    </PageHead>
+  )}
   <section class="band shell" aria-label="Details">
-    <ol class="chapters">
-      {f.sections.map(([heading, text]) => <li class="reveal"><h2>{heading}</h2><p>{text}</p></li>)}
-    </ol>
-    {f.note && <p class="notice reveal">{f.note}</p>}
-  </section>
-  <nav class="shell next band-tight" aria-label="Other features">
-    <p class="kicker">Keep going</p>
-    <ul>
-      {others.map((o) => <li><a href={`/features/${o.slug}.html`}><small>{o.kicker}</small>{o.title}</a></li>)}
+    <ul class="chapters">
+      {f.sections.map(([heading, text]) => <li data-in="row"><h2>{heading}</h2><p>{text}</p></li>)}
     </ul>
+    {f.note && <p class="notice" data-in="rise">{f.note}</p>}
+  </section>
+  <nav class="shell next" aria-labelledby="next-title">
+    <h2 id="next-title">Other features</h2>
+    <ul>{others.map((o) => <li data-in="row"><a href={`/features/${o.slug}`}>{o.title}<small>{o.summary}</small></a></li>)}</ul>
   </nav>
   <Cta />
 </Base>

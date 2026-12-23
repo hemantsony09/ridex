@@ -1,22 +1,19 @@
 ---
 import Base from '../layouts/Base.astro';
-import Contours from '../components/Contours.astro';
 ---
-<Base page="contact" title="Early Access and Contact | RIDEX" description="Join the RIDEX early-access list for car and motorcycle group rides, or send us a question about the Android app." path="/contact.html" crumbs={[['Early access', '/contact.html']]}>
+<Base page="contact" title="Early Access and Contact | RIDEX" description="Join the RIDEX early-access list for car and motorcycle group rides, or send us a question about the Android app." path="/contact" crumbs={[['Early access', '/contact']]}>
   <script is:inline slot="head" src="/lead.js" defer></script>
   <div class="entry">
     <div class="entry-side">
-      <Contours seed={2} />
-      <div>
-        <p class="kicker">Entry form</p>
-        <h1 class="display">Early <em>access</em></h1>
-        <p class="lead">The Android app is not publicly available yet. Leave your details, or just ask us a question.</p>
-        <ul class="ticks">
-          <li>No account needed to send this form</li>
-          <li>We use your details to reply and to tell you about early access</li>
-          <li>Sending again with the same email replaces what you sent before</li>
-        </ul>
-      </div>
+      <h1>Get early access</h1>
+      <p class="lead">The Android app is not available to download yet. Leave your details and we will tell you about early access. You can also use this form to ask a question.</p>
+      <h2>When you send this</h2>
+      <ul class="ticks">
+        <li>We use your details to reply and to tell you about early access.</li>
+        <li>You do not need an account.</li>
+        <li>Sending again with the same email replaces what you sent before.</li>
+      </ul>
+      <p class="fine">RIDEX is a community app for people who already ride or drive. It is not a taxi or ride-hailing service.</p>
     </div>
     <div class="entry-main">
       <noscript><p class="notice">JavaScript is required to send this form.</p></noscript>
@@ -37,9 +34,9 @@ import Contours from '../components/Contours.astro';
         <div class="field"><label for="city">City <small>(optional)</small></label><input id="city" name="city" autocomplete="address-level2" maxlength="80"></div>
         <div class="field"><label for="message">Message <small>(optional)</small></label><textarea id="message" name="message" rows="4" maxlength="1000"></textarea></div>
         <div class="trap" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-        <div class="field check"><input id="consent" name="consent" type="checkbox" required><label for="consent">I agree that RIDEX may store these details and contact me about the app, as described in the <a href="/privacy.html#contact-form">Privacy Policy</a>.</label></div>
+        <div class="field check"><input id="consent" name="consent" type="checkbox" required><label for="consent">I agree that RIDEX may store these details and contact me about the app, as described in the <a href="/privacy#contact-form">Privacy Policy</a>.</label></div>
         <p class="error" role="alert" hidden></p>
-        <button type="submit" class="button wide">Send</button>
+        <button type="submit" class="button wide">Send my details</button>
       </form>
     </div>
   </div>

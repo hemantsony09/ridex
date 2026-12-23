@@ -5,7 +5,7 @@ import { getCollection } from 'astro:content';
 export const getPosts = async () => {
   const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort((a, b) =>
     b.data.date - a.data.date || (a.data.order ?? Infinity) - (b.data.order ?? Infinity) || a.id.localeCompare(b.id));
-  // `art` picks the drawn cover for posts without an image.
+  // `art` picks the stock photo (src/data/photos.js) for posts without an image.
   return posts.map((post, i) => ({ ...post, art: post.data.order ?? posts.length - i }));
 };
 export const readingTime = (post) => `${Math.max(1, Math.round(post.body.split(/\s+/).length / 200))} min read`;

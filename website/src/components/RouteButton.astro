@@ -1,0 +1,8 @@
+---
+// Plays the route on the ride-recording drawing inside the nearest [data-route-demo].
+---
+<button type="button" class="motion-button route-button" hidden>Play the route</button>
+<script>
+  import { start } from '../scripts/route.js';
+  document.querySelectorAll('[data-route-demo]').forEach((el) => start(el));
+</script>

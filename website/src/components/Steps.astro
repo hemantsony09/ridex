@@ -1,0 +1,18 @@
+---
+// The four stages of a ride down one line. With motion allowed the line fills as the reader moves
+// through it and each stage is marked when it is reached; without, it stands complete.
+import AppCard from './AppCard.astro';
+const { steps } = Astro.props;
+---
+<ol class="steps">
+  {steps.map(([kind, title, text]) => (
+    <li>
+      <div class="step-copy"><h3>{title}</h3><p>{text}</p></div>
+      <AppCard kind={kind} />
+    </li>
+  ))}
+</ol>
+<script>
+  import { start } from '../scripts/steps.js';
+  document.querySelectorAll('.steps').forEach((el) => start(el));
+</script>

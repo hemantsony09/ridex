@@ -1,0 +1,10 @@
+---
+// One vehicle from directly above, facing up, centred on 0 0, in units of 5 cm, with its own soft
+// shadow. Rendered from modelled shapes, not photographs, and graded with the road picture: one for
+// day, one for dusk with its lamps lit. `night` gives only the second.
+const files = import.meta.glob('../images/scene/{kabir,meera,you,dev,other}{,-dusk}.webp', { eager: true, import: 'default' });
+const { look, night = false } = Astro.props;
+const picture = (name) => { const f = files[`../images/scene/${name}.webp`]; return { href: f.src, width: f.width / 2.2, height: f.height / 2.2, x: f.width / -4.4, y: f.height / -4.4 }; };
+---
+{!night && <image class="day" {...picture(look)} />}
+<image class={night ? undefined : 'dusk'} {...picture(`${look}-dusk`)} />

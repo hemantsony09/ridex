@@ -1,0 +1,45 @@
+---
+// Pieces of app screens at reading size, as HTML. Labels are the app's own.
+const { kind } = Astro.props;
+const label = {
+  create: 'From the New Drive screen: visibility set to Private, start time Sunday 6:30 AM, meeting point and destination set.',
+  code: 'From the ride screen: invite code H4K7QM with copy and share buttons.',
+  live: 'From the live ride screen: my status set to Driving, and two riders. Meera is driving, 850 metres from the host with 5.2 kilometres to go. Dev is stopped, 1.8 kilometres from the host with 8.6 kilometres to go.',
+  ended: 'From the ride screen: This drive has ended. Kabir and Dev show as Arrived.',
+  sharing: 'From the Location Sharing screen: durations 1 Hour, 8 Hours and Until I Stop. Meera is selected and the button reads Start Sharing with 1.',
+}[kind];
+---
+<div class="app-card" role="img" aria-label={label}>
+  {kind === 'create' && <div class="ac-group">
+    <p class="ac-seg"><b>Public</b><b class="on">Private</b></p>
+    <p class="ac-row"><span>Starts</span><i>Sun, 15 Nov · 6:30 AM</i></p>
+    <p class="ac-row"><span>Meeting point</span><i>Set ✓</i></p>
+    <p class="ac-row"><span>Destination</span><i>Set ✓</i></p>
+  </div>}
+  {kind === 'code' && <div class="ac-group ac-code">
+    <p><i>Invite code</i><strong>H4K7QM</strong></p>
+    <svg viewBox="0 0 64 24" width="80" height="30"><path d="M4 8h9v12H4zM7 8V5h9v12h-3M47 10h-4v11h14V10h-4M50 15V2M46 6l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" /></svg>
+  </div>}
+  {kind === 'live' && <>
+    <p class="ac-cap">MY STATUS</p>
+    <p class="ac-seg four"><b>On the way</b><b class="on">Driving</b><b>Stopped</b><b>Arrived</b></p>
+    <div class="ac-group">
+      <p class="ac-row"><em class="meera">M</em><span>Meera<i>Driving · 850 m from host · 5.2 km to go</i></span></p>
+      <p class="ac-row"><em class="dev">D</em><span>Dev<i>Stopped · 1.8 km from host · 8.6 km to go</i></span></p>
+    </div>
+  </>}
+  {kind === 'ended' && <div class="ac-group">
+    <p class="ac-row ac-ended"><span>This drive has ended</span></p>
+    <p class="ac-row"><em class="kabir">K</em><span>Kabir<i>Arrived</i></span><u>Host</u></p>
+    <p class="ac-row"><em class="dev">D</em><span>Dev<i>Arrived</i></span></p>
+  </div>}
+  {kind === 'sharing' && <>
+    <p class="ac-cap">DURATION</p>
+    <p class="ac-seg three"><b class="on">1 Hour</b><b>8 Hours</b><b>Until I Stop</b></p>
+    <div class="ac-group">
+      <p class="ac-row"><em class="meera">M</em><span>Meera</span><s>✓</s></p>
+      <p class="ac-row"><em class="kabir">K</em><span>Kabir</span></p>
+    </div>
+    <p class="ac-button">Start Sharing with 1</p>
+  </>}
+</div>

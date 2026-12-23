@@ -1,0 +1,80 @@
+---
+// Whole app screens, drawn from mobile/lib/features. Check the screen there before changing one.
+import Phone from './Phone.astro';
+import LiveMapPhone from './LiveMapPhone.astro';
+import mist from '../images/photos/munnar-mist.webp';
+import lake from '../images/scene/map-lake.webp';
+import ghat from '../images/scene/map-ghat.webp';
+const { kind } = Astro.props;
+const label = {
+  'group-rides': 'Drawing of a scheduled ride in the RIDEX app: Start Drive and Cancel Drive buttons for the host, a six-character invite code with copy and share buttons, and four riders who have joined.',
+  community: 'Drawing of the RIDEX community feed: a post with a photo of a misty road through tea bushes, a caption, and like and comment counts.',
+  'ride-recording': 'Drawing of a recorded ride in the RIDEX app: the route on a map coloured by speed, distance, duration, average and top speed, and a Replay Drive button.',
+}[kind];
+const joined = [['Kabir (You)', 'K', '#FF9F0A', true], ['Arjun', 'A', '#30B0C7'], ['Dev', 'D', '#34A853'], ['Meera', 'M', '#5E5CE6']];
+const stats = [['Distance', '42.60', 'km'], ['Duration', '1:18:04', ''], ['Average', '33', 'km/h'], ['Top Speed', '61', 'km/h']];
+const bands = [['#30D158', '< 40'], ['#FFD60A', '40–80'], ['#FF9F0A', '80–120'], ['#FF453A', '120+']];
+// The ghat road from the plains up to Kodaikanal, 42.6 km, from OpenStreetMap.
+const route = 'M259.3 192.9L258.4 191.8L257.3 190.9L255.8 190.4L254.1 189L252.7 188.4L251.1 188.1L249.8 187.8L248.4 187.6L247.1 187.6L245.7 186.4L244.2 185.6L242.8 185.4L241.5 184.4L240.1 184L238.5 183.7L238 182L236.6 181.4L234.1 180.5L232.6 180.7L231.3 180.1L229.9 180L230.8 178.6L230 176.8L229.1 175.2L228.3 174.1L229.6 173.6L231.4 173.4L233 172.9L234.1 172.2L234.6 170.9L234 169.4L232.8 168.1L233.7 166.4L235.4 165.2L236.2 163.7L236.9 162.5L237.9 161.5L238 159.9L239.5 158.5L241.2 158.1L242.5 157.6L244.2 157.3L245.5 157.2L246.8 156.8L244.8 156.2L245.7 155L247.3 153.8L248.9 153.5L250.6 153.6L249.3 152.2L247.9 151.8L246.5 151.6L243.9 151.4L242.4 151.3L242.2 149.6L243.1 147.7L244.4 146.4L244.2 144.4L242.8 144.5L240.9 144.8L239.8 144.1L239.1 142L239.7 140.5L239.6 139.1L239.2 137.7L238.5 138.8L237.2 139L235.8 139L234.2 139.2L232.9 139L233.6 137.6L234.7 136.6L235.2 135L235.1 133.3L233.5 133.2L231.3 133.4L230.3 134.3L228.9 134.9L227.6 134.8L227 133.6L227.9 132.3L226.5 132.6L225.5 131.7L224 131.4L221.2 130.8L221.4 129.5L221.6 128.1L222.4 126.9L221 126.6L220 125.5L218.6 125.3L218.7 123.2L220.1 120.9L221.2 119.8L222.3 118.4L222.7 117.1L223 115.6L224 114.7L222.6 114.5L221.2 115.8L219.9 115.5L220.8 114.3L221.6 113.1L221.4 111.5L222.1 110.1L223.4 109.1L222.7 107.8L221.8 106.5L222.5 103.6L221.2 102.9L219.6 102.2L218.7 100.9L218.3 99.6L217 99.7L214.8 99.7L213.4 99.8L212 99.1L210.7 98.4L209.4 99L208.7 100.1L207 100.4L205.7 100.1L204.9 99L203.2 98.1L201.5 98.3L199.8 98L198.8 97L197.7 95.3L196.7 94.3L195.7 93.4L194.4 93.1L193.1 93.9L192.7 96L191.9 97.3L190.6 97.6L190.7 96.1L190.1 94.7L188.7 93.6L187.2 94.5L186.2 95.9L183.6 95.8L182.5 95L181.2 95L179.8 95.1L178.6 94.5L177.9 93.4L178.3 92L177.8 90.6L177.4 89.3L176.5 91.6L175.5 92.5L175.2 94L174.4 95.3L173.3 96L172.2 97.1L171.5 98.5L169.8 99.3L168.5 100.1L166.9 100.6L165.3 101.5L163.9 100.8L162.9 99.7L162.7 98.1L162.9 96.8L163.5 94.8L163.4 92.7L161.8 93.4L160.4 92.9L160.4 91.6L160 90.2L159.3 91.3L157.5 91.9L156.2 91.7L154.6 92.3L153.2 92.7L152.4 91.5L149.9 91.6L148.7 92.5L147.2 93.1L145.9 94L144.5 94L142.8 95.6L141.9 93.5L141.1 91.7L140.3 90.3L138.9 89.5L137.6 89.7L136.2 89.4L136.7 87.9L138 86.3L138.7 84L137.2 84L135.5 84.7L133 84.1L132.8 82.5L131.5 83.2L131.2 84.8L130 85.9L128.8 86.6L127.6 87.3L128.3 88.4L128.8 90.1L129.1 91.5L129.1 93.2L129.3 94.7L129.1 96.1L127.8 96.9L126.6 98.8L125 99.6L123.8 100.6L122.7 101.4L121.5 100.5L120.3 99.6L119.9 97.9L119.9 96L118.7 95.1L117.4 95.2L116.6 96.3L115.9 97.9L114.8 99L113.7 99.8L112.4 100.1L110.8 100.8L109.3 101.4L107.9 103.4L106.8 102.7L105.3 102.8L104.1 102.1L102.8 101.4L101.4 102.2L99.6 102.7L98.5 103.7L97.8 105.2L96.6 105.9L95.7 106.9L94.8 108L93.5 109.2L92.7 110.3L91.8 112.3L90.7 113.2L89.5 113.8L87.9 114L86.9 114.9L86.1 116.3L84.5 118L83.4 118.9L82.1 118.8L80.2 119.7L78.6 119.8L76.9 120L75.7 121.3L74.3 122.8L73.3 123.9L72.5 125L71.5 125.9L70.8 127.4L69.6 128.6L68.4 129.7L67.4 130.9L66.1 132.5L64.8 133.1L63.7 133.8L62.6 134.5L61.3 135.4L60.5 136.6L58.6 138.1L57.6 139L56.3 139.2L56.2 140.5L54.9 141.6L53.7 142.6L52.6 143.5L51.7 144.7L50.6 145.4L49.6 146.7L48.3 148.1L48 149.6L46.8 150.4L45.8 151.3L45.1 152.5L44.3 153.6L43.9 154.9L42.9 156.3L41.6 156.8L39.7 157.7L39.2 158.9L39.1 157.6L39.9 156.2L40.4 154.9L40.4 153.5L41.5 152.3L42.1 151.1L42.1 149.6L41.2 148.5L42.6 147.5L43.1 146.1L43.7 144.8L45.1 144.7L46.3 143.1L46.9 141.8L47.8 140.7L48.1 139.2L49 137.9L48 136.9L46.6 137L45.3 136.6L44.3 134.8L41.9 135.2L40.6 136.1L40.2 137.4L39.3 138.7L38.8 139.9L38.4 141.5L37.5 142.6L36.1 142.8L34.8 143.2L33.5 143.3L32.3 143.9L31.7 145.1L30.4 144.3L29.1 144.5L27.9 144L26.4 144L25 144.3L24.6 145.1';
+---
+{kind === 'live-map' ? <LiveMapPhone /> : (
+<Phone label={label}>
+  {kind === 'group-rides' && <g>
+    <image href={lake.src} width="284" height="372" />
+    <g transform="translate(157 203)"><path d="M0 0c-9-12-12-16-12-22a12 12 0 0 1 24 0c0 6-3 10-12 22z" fill="#34C759" /><circle cy="-22" r="4.5" fill="#fff" /></g>
+    <g transform="translate(6 251)"><rect width="85" height="14" rx="5" fill="#fff" opacity=".8" /><text x="5" y="10" class="a-osm">© OpenStreetMap</text></g>
+    <g transform="translate(9 32)">
+      <circle cx="17" cy="19" r="17" fill="#fff" /><path d="M20 12l-7 7 7 7" fill="none" stroke="#E53935" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <rect x="42" width="182" height="44" rx="17" fill="#fff" opacity=".96" /><text x="53" y="18" class="a-h">Sunday lake loop</text>
+      <rect x="53" y="24" width="62" height="14" rx="7" fill="#DCEBFF" /><text x="84" y="34.5" class="a-pill mid blue">SCHEDULED</text>
+      <circle cx="249" cy="19" r="17" fill="#fff" /><g fill="#E53935"><circle cx="245" cy="15.5" r="3.4" /><path d="M238.5 26q0-6 6.5-6t6.5 6z" /><circle cx="254" cy="16" r="2.8" opacity=".6" /></g>
+    </g>
+    <rect y="270" width="284" height="340" rx="13" fill="#F2F2F7" /><rect x="129" y="277" width="26" height="4" rx="2" fill="#C5C5C9" />
+    <rect x="14" y="292" width="256" height="38" rx="10" fill="#E53935" /><text x="142" y="316" class="a-b">Start Drive</text>
+    <text x="142" y="349" class="a-b red">Cancel Drive</text>
+    <rect x="14" y="362" width="256" height="56" rx="10" fill="#fff" /><text x="28" y="380" class="a-s">Invite code</text><text x="27" y="406" class="a-code">H4K7QM</text>
+    <g fill="none" stroke="#E53935" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M205 384h9v12h-9zM208 384v-3h9v12h-3M244 387h-3.5v11h13v-11H250M247 393v-14M243.5 382l3.5-3.5 3.5 3.5" /></g>
+    <text x="26" y="438" class="a-cap">DRIVERS (4)</text>
+    <rect x="14" y="445" width="256" height="176" rx="10" fill="#fff" />
+    {joined.map(([name, initial, colour, host], i) => (
+      <g transform={`translate(14 ${445 + i * 44})`}>
+        {i > 0 && <path d="M46 0H256" stroke="#D9D9DD" stroke-width=".7" />}
+        <circle cx="24" cy="22" r="13" fill={colour} /><text x="24" y="26" class="a-pin">{initial}</text>
+        <text x="46" y="19" class="a-t">{name}</text><text x="46" y="33" class="a-s">Joined</text>
+        {host && <g><rect x="208" y="9" width="36" height="16" rx="8" fill="#FBE2E1" /><text x="226" y="20.5" class="a-pill mid">Host</text></g>}
+      </g>
+    ))}
+  </g>}
+
+  {kind === 'ride-recording' && <g>
+    <image href={ghat.src} width="284" height="250" />
+    <defs><linearGradient id="speed" gradientUnits="userSpaceOnUse" x1="259" y1="0" x2="24" y2="0"><stop stop-color="#30D158" /><stop offset=".42" stop-color="#30D158" /><stop offset=".56" stop-color="#FFD60A" /><stop offset=".84" stop-color="#FFD60A" /><stop offset=".95" stop-color="#30D158" /></linearGradient></defs>
+    <path d={route} fill="none" stroke="#8E8E93" stroke-opacity=".5" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" data-route-map />
+    <path d={route} fill="none" stroke="#000" stroke-opacity=".35" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round" data-route-line /><path d={route} fill="none" stroke="url(#speed)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" data-route-line />
+    <circle cx="259.3" cy="192.9" r="7" fill="#34C759" stroke="#fff" stroke-width="2.5" /><circle cx="24.6" cy="145.1" r="7" fill="#FF3B30" stroke="#fff" stroke-width="2.5" />
+    <g data-route-marker opacity="0"><circle cy="1.5" r="12" fill="#000" opacity=".25" /><circle r="11.5" fill="#fff" /><circle r="9" fill="#E53935" /><path d="M0-5.5 4 4.5 0 2.5-4 4.5Z" fill="#fff" /></g>
+    <circle cx="26" cy="46" r="16" fill="#fff" /><path d="M29 39l-7 7 7 7" fill="none" stroke="#E53935" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+    <g transform="translate(6 231)"><rect width="85" height="14" rx="5" fill="#fff" opacity=".8" /><text x="5" y="10" class="a-osm">© OpenStreetMap</text></g>
+    <text x="14" y="286" class="a-big">Sunday, Nov 15</text><text x="14" y="304" class="a-s">6:42 AM – 8:09 AM · 19°C Clear</text>
+    <rect x="14" y="318" width="256" height="112" rx="10" fill="#fff" />
+    {stats.map(([name, value, unit], i) => (
+      <g transform={`translate(${28 + (i % 2) * 124} ${338 + Math.floor(i / 2) * 50})`}><text class="a-s">{name}</text><text y="23" class="a-num"><tspan data-route-km={name === 'Distance' || undefined} data-route-time={name === 'Duration' ? 4684 : undefined}>{value}</tspan><tspan class="a-unit" dx="4">{unit}</tspan></text></g>
+    ))}
+    {bands.map(([colour, name], i) => <g transform={`translate(${[14, 72, 136, 206][i]} 450)`}><circle cx="4" cy="-3.5" r="4" fill={colour} /><text x="11" class="a-s">{name}</text></g>)}
+    <rect x="14" y="470" width="256" height="40" rx="10" fill="#FBE2E1" /><path d="M96 484v12l10-6z" fill="#E53935" /><text x="152" y="494.5" class="a-b red">Replay Drive</text>
+  </g>}
+
+  {kind === 'community' && <g>
+    <text x="14" y="66" class="a-huge">Community</text>
+    <circle cx="252" cy="58" r="14" fill="#FBE2E1" /><path d="M252 52v12M246 58h12" stroke="#E53935" stroke-width="2" stroke-linecap="round" />
+    <rect x="10" y="84" width="264" height="376" rx="12" fill="#fff" />
+    <circle cx="34" cy="108" r="14" fill="#5E5CE6" /><text x="34" y="112" class="a-pin">M</text><text x="56" y="105" class="a-t">Meera</text><text x="56" y="119" class="a-s">2 h ago</text>
+    <path d="M244 108h.1M251 108h.1M258 108h.1" stroke="#8E8E93" stroke-width="3" stroke-linecap="round" />
+    <image href={mist.src} x="10" y="134" width="264" height="226" />
+    <text x="24" y="382" class="a-t light">Mist all the way up.</text>
+    <path d="M36 412c-14-9-15-19-8-20 4-1 7 2 8 4 1-2 4-5 8-4 7 1 6 11-8 20z" fill="#E53935" /><text x="52" y="406" class="a-t light">6</text>
+    <path d="M80 402a10 8.5 0 1 1 5 7l-5 2 1.5-4.5a8 8 0 0 1-1.5-4.5z" fill="none" stroke="#000" stroke-width="1.5" /><text x="106" y="406" class="a-t light">2</text>
+    <rect x="10" y="474" width="264" height="140" rx="12" fill="#fff" /><circle cx="34" cy="498" r="14" fill="#34A853" /><text x="34" y="502" class="a-pin">D</text><text x="56" y="495" class="a-t">Dev</text><text x="56" y="509" class="a-s">1 d ago</text>
+  </g>}
+</Phone>
+)}

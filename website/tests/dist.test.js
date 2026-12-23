@@ -9,7 +9,10 @@ const dist = path.join(__dirname, '..', 'dist');
 const pages = fs.readdirSync(dist, { recursive: true }).filter((f) => f.endsWith('.html'));
 const read = (f) => fs.readFileSync(path.join(dist, f), 'utf8');
 // URL path -> file, as nginx try_files resolves it.
-const file = (p) => path.join(dist, p === '/' ? 'index.html' : p);
+const file = (p) => {
+  const f = path.join(dist, p === '/' ? 'index.html' : p);
+  return fs.existsSync(f) && fs.statSync(f).isFile() ? f : `${f}.html`;
+};
 
 test('no inline script or style (CSP default-src self) and nothing third-party is loaded', () => {
   for (const f of pages) {
@@ -25,13 +28,14 @@ test('internal links, assets and sitemap entries resolve', () => {
   for (const f of pages) {
     for (const [, url] of read(f).matchAll(/\s(?:href|src)="(\/[^"]*)"/g)) {
       const [target, hash] = url.split('#');
+      assert.doesNotMatch(target, /\.html$/, `${f}: ${url} should leave .html out`);
       assert.ok(fs.existsSync(file(target.split('?')[0])), `${f}: ${url}`);
       if (hash) assert.match(fs.readFileSync(file(target), 'utf8'), new RegExp(`id="${hash}"`), `${f}: ${url}`);
     }
   }
   const locs = [...read('sitemap.xml').matchAll(/<loc>https:\/\/goridex\.in(.*?)<\/loc>/g)].map((m) => m[1]);
   const indexable = pages.filter((f) => !/name="robots" content="noindex"/.test(read(f)))
-    .map((f) => (f === 'index.html' ? '/' : '/' + f.replaceAll('\\', '/')));
+    .map((f) => (f === 'index.html' ? '/' : '/' + f.replaceAll('\\', '/').replace(/\.html$/, '')));
   assert.deepStrictEqual(locs.sort(), indexable.sort());
 });
 
@@ -62,8 +66,8 @@ test('drafts stay unpublished, posts have lastmod and robots.txt keeps the API b
   for (const name of fs.readdirSync(source)) {
     const draft = /^draft:\s*true\s*$/m.test(fs.readFileSync(path.join(source, name), 'utf8').split('---')[1]);
     const slug = name.replace(/\.md$/, '');
-    if (draft) assert.doesNotMatch(read('sitemap.xml') + read('index.html') + read('blog.html'), new RegExp(`/blog/${slug}\\.html`));
-    assert.strictEqual(fs.existsSync(file(`/blog/${slug}.html`)), !draft, slug);
+    if (draft) assert.doesNotMatch(read('sitemap.xml') + read('index.html') + read('blog.html'), new RegExp(`/blog/${slug}["<#]`));
+    assert.strictEqual(fs.existsSync(path.join(dist, 'blog', `${slug}.html`)), !draft, slug);
   }
   for (const [entry] of read('sitemap.xml').matchAll(/<url><loc>[^<]*\/blog\/.*?<\/url>/g)) assert.match(entry, /<lastmod>\d{4}-\d\d-\d\d<\/lastmod>/);
   assert.match(read('robots.txt'), /^User-agent: \*\n(.*\n)*?Disallow: \/api\/\n[\s\S]*Sitemap: https:\/\/goridex\.in\/sitemap\.xml$/m);

@@ -1,8 +1,7 @@
 ---
 import '@fontsource/inter/latin-400.css';
-import '@fontsource/inter/latin-500.css';
-import '@fontsource/jost/latin-500.css';
-import '@fontsource/jost/latin-500-italic.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/jost/latin-400.css';
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import { features } from '../data/features.js';
@@ -30,8 +29,8 @@ const escape = (json) => json.replace(/</g, '\\u003c');
 const ld = escape(JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }));
 const social = abs(image || '/og-image.png');
 const latest = (await getPosts()).slice(0, 5);
-const current = (href) => (Astro.url.pathname.replace(/\.html$/, '').startsWith(href.replace(/\.html$/, '')) ? 'page' : undefined);
-const links = [['/features.html', 'Features'], ['/blog.html', 'Journal']];
+const current = (href) => (Astro.url.pathname.startsWith(href) ? 'page' : undefined);
+const links = [['/features', 'Features'], ['/blog', 'Journal']];
 ---
 <!doctype html>
 <html lang="en">
@@ -73,11 +72,14 @@ const links = [['/features.html', 'Features'], ['/blog.html', 'Journal']];
     <a class="brand" href="/" aria-label="RIDEX home"><Logo width={132} /></a>
     <nav id="menu" aria-label="Main">
       {links.map(([href, name]) => <a class="nav-link" href={href} aria-current={current(href)}>{name}</a>)}
-      <span class="nav-rule" aria-hidden="true"></span>
-      <a class="button gold small" href="/contact.html" aria-current={current('/contact.html')}>Early access</a>
+      <a class="button accent small" href="/contact" aria-current={current('/contact')}>Early access</a>
     </nav>
-    <button type="button" class="theme-toggle" aria-label="Dark theme" aria-pressed="false" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" /></svg>
+    <button type="button" class="theme-toggle" role="switch" aria-checked="false" aria-label="Dark theme" hidden>
+      <span class="theme-track">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor" /><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" fill="currentColor" /></svg>
+        <span class="theme-thumb"></span>
+      </span>
     </button>
     <button type="button" class="menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
   </div>
@@ -89,27 +91,27 @@ const links = [['/features.html', 'Features'], ['/blog.html', 'Journal']];
   <div class="shell">
     <div class="foot-grid">
       <div class="foot-intro">
-        <p class="foot-line">Group rides for car and motorcycle people, <em>starting in India.</em></p>
+        <a class="brand" href="/" aria-label="RIDEX home"><Logo width={150} /></a>
+        <p class="foot-line">Group rides for people who ride motorcycles and drive cars, starting in India.</p>
         <p>RIDEX is a community app, not a taxi or ride-hailing service. In an emergency in India, dial <strong>112</strong>.</p>
       </div>
       <nav aria-labelledby="f-explore">
         <h2 id="f-explore">The app</h2>
-        <a href="/features.html">All features</a>
-        {features.map((f) => <a href={`/features/${f.slug}.html`}>{f.title}</a>)}
+        <a href="/features">All features</a>
+        {features.map((f) => <a href={`/features/${f.slug}`}>{f.title}</a>)}
       </nav>
       <nav aria-labelledby="f-journal">
         <h2 id="f-journal">Journal</h2>
-        <a href="/blog.html">All articles</a>
-        {latest.map((p) => <a href={`/blog/${p.id}.html`}>{p.data.title}</a>)}
+        <a href="/blog">All articles</a>
+        {latest.map((p) => <a href={`/blog/${p.id}`}>{p.data.title}</a>)}
       </nav>
       <nav aria-labelledby="f-more">
         <h2 id="f-more">RIDEX</h2>
-        <a href="/contact.html">Contact</a>
-        <a href="/privacy.html">Privacy</a>
-        <a href="/terms.html">Terms</a>
+        <a href="/contact">Contact</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
       </nav>
     </div>
-    <div class="foot-mark"><Logo width={1200} /></div>
     <p class="foot-base"><span>Ride together. Obey the road. Never race on public roads.</span><a href="#main">Back to top</a></p>
   </div>
 </footer>

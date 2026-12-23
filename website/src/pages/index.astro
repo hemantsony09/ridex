@@ -1,14 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
-import Contours from '../components/Contours.astro';
-import Mark from '../components/Mark.astro';
-import Tulip from '../components/Tulip.astro';
-import FeatureRows from '../components/FeatureRows.astro';
+import RideStage from '../components/RideStage.astro';
+import Steps from '../components/Steps.astro';
+import RouteButton from '../components/RouteButton.astro';
+import AppCard from '../components/AppCard.astro';
+import AppScreen from '../components/AppScreen.astro';
 import PostList from '../components/PostList.astro';
 import Cta from '../components/Cta.astro';
 import { getPosts } from '../data/posts.js';
+import { band } from '../data/photos.js';
 
-const posts = await getPosts();
+// Every claim here is checked against mobile/ and backend/. Check the app before adding one.
+const posts = (await getPosts()).slice(0, 3);
 const description = 'RIDEX is an Android app for car and motorcycle riders: public or private group rides with join codes, a live map, location sharing, a community feed and ride recording.';
 const org = 'https://goridex.in/#organization';
 const jsonLd = [
@@ -16,9 +19,28 @@ const jsonLd = [
   { '@type': 'MobileApplication', name: 'RIDEX', url: 'https://goridex.in/', operatingSystem: 'Android', applicationCategory: 'SocialNetworkingApplication', description, publisher: { '@id': org } },
 ];
 const steps = [
-  ['start', 'Create', 'Name the ride and draw the day.', 'Choose public or private, schedule a start time and drop a meeting point and destination on the map.'],
-  ['junction', 'Invite', 'Six characters, the whole crew.', 'Send the join code to your group. Cars and motorcycles join the same ride.'],
-  ['straight', 'Ride', 'Everyone on one map.', 'The host starts the ride, the live map shows where participants are, and riders can mark themselves Arrived.'],
+  ['create', 'The host sets up the ride', 'Name it and choose public or private. A start time, meeting point and destination are optional.'],
+  ['code', 'Everyone joins with one code', 'Send the six characters wherever your group already talks. Cars and motorcycles join the same ride.'],
+  ['live', 'The map goes live', 'When the host starts the ride, participants appear on the map with their status, their distance from the host and how far they have to go.'],
+  ['ended', 'The host ends it', 'No new positions are accepted after that. Anyone can also leave the ride earlier.'],
+];
+const visibility = [
+  ['Listed in Discover', 'Yes, to signed-in users', 'No'],
+  ['Who can join', 'People with the code', 'People with the code'],
+  ['Who sees the rider list', 'Signed-in users who open the ride', 'Participants only'],
+  ['Who sees locations', 'Participants only', 'Participants only'],
+];
+const control = [
+  ['You choose who and how long', 'Outside a ride, share with chosen friends for 1 hour, 8 hours or until you stop. Stop for everyone, or for one friend.'],
+  ['You can see it running', 'The app shows a banner while you share. It also runs an Android location notification; on Android 13 and later, allow notifications for RIDEX to see it.'],
+  ['Recordings stay on your phone', 'Recorded rides and your garage are stored on your device, not on our server.'],
+  ['Photos keep their metadata', 'Our server does not remove metadata from photos you post. Strip location data first if you do not want to share it.'],
+];
+const limits = [
+  ['Directions', 'The map shows people and the destination, not a route. Distances are straight-line.'],
+  ['Chat or calls', 'Keep using the group you already have.'],
+  ['Offline maps', 'Positions wait on your phone when signal drops and are sent when it returns, if the ride is still running.'],
+  ['Emergency help', 'RIDEX is not an emergency service. In India, dial 112. Never handle your phone while moving.'],
 ];
 const faq = [
   ['Is RIDEX a taxi or ride-hailing app?', 'No. RIDEX helps people who already ride and drive organise themselves. It does not provide transport and does not organise or supervise any ride.'],
@@ -31,149 +53,114 @@ const faq = [
 ];
 ---
 <Base page="home" title="RIDEX: Group Ride App for Cars and Motorcycles in India" description={description} path="/" jsonLd={jsonLd}>
-  <div class="drive">
-    <div class="drive-stage">
-      <Contours class="drive-contours" seed={4} />
-      <div class="drive-art">
-        <Mark class="drive-mark" />
-      </div>
-      <button type="button" class="motion-toggle" hidden aria-pressed="false">Pause animation</button>
-    </div>
-
-    <div class="drive-story">
-      <section class="panel panel-hero" aria-labelledby="hero-title">
-        <div class="shell">
-          <div class="panel-copy">
-            <p class="kicker">Cars + motorcycles · India first</p>
-            <h1 id="hero-title" class="display hero-title">Ride together. <em>Lose nobody.</em></h1>
-            <p class="lead">Plan a public or private group ride, share a join code and see each other on a live map.</p>
-            <p class="actions">
-              <a class="button gold" href="/contact.html">Get early access</a>
-              <a class="button ghost" href="/features.html">Explore the features</a>
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <div class="roadbook" role="region" aria-label="How it works">
-        <ol>
-          {steps.map(([kind, name, title, text], i) => (
-            <li class="panel">
-              <div class="shell">
-                <div class="panel-copy card-book">
-                  <div class="book-head">
-                    <span class="book-no">0{i + 1}<small>/ 03</small></span>
-                    <Tulip kind={kind} />
-                  </div>
-                  <p class="kicker">Roadbook · {name}</p>
-                  <h2>{title}</h2>
-                  <p>{text}</p>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </div>
-  </div>
-
-  <div class="ribbon" aria-hidden="true">
-    <p>Join codes <i></i> Live map <i></i> Public rides <i></i> Private rides <i></i> Timed sharing <i></i> Ride recording <i></i> Community feed</p>
-  </div>
-
-  <section id="features" class="band shell" aria-labelledby="features-title">
-    <header class="sec-head reveal">
-      <p class="kicker">The machinery</p>
-      <h2 id="features-title" class="display">Four things, <em>built for the group.</em></h2>
-    </header>
-    <FeatureRows />
-  </section>
-
-  <section class="split-band band" aria-labelledby="visibility-title">
+  <section class="hero" aria-labelledby="hero-title">
     <div class="shell">
-      <header class="sec-head reveal">
-        <p class="kicker">Public or private</p>
-        <h2 id="visibility-title" class="display">Open road, <em>or closed circle.</em></h2>
-      </header>
-      <div class="tickets">
-        <article class="ticket reveal">
-          <p class="ticket-type">Public ride</p>
-          <h3>Let other riders find it</h3>
-          <dl>
-            <div><dt>Listed in Discover</dt><dd>Yes, to signed-in users</dd></div>
-            <div><dt>Who can join</dt><dd>People with the code</dd></div>
-            <div><dt>Who sees locations</dt><dd>Participants only</dd></div>
-            <div><dt>Who sees the rider list</dt><dd>Signed-in users who open the ride</dd></div>
-          </dl>
-        </article>
-        <article class="ticket ticket-private reveal">
-          <p class="ticket-type">Private ride</p>
-          <h3>Keep it among yourselves</h3>
-          <dl>
-            <div><dt>Listed in Discover</dt><dd>No</dd></div>
-            <div><dt>Who can join</dt><dd>People with the code</dd></div>
-            <div><dt>Who sees locations</dt><dd>Participants only</dd></div>
-            <div><dt>Who sees the rider list</dt><dd>Participants only</dd></div>
-          </dl>
-        </article>
+      <div class="hero-copy">
+        <h1 id="hero-title">Group rides, <span>on one live map</span></h1>
+        <p class="lead">RIDEX is an Android app for people who ride motorcycles and drive cars together. Host a ride, share its six-character code and see everyone’s position while you are on the road.</p>
+        <p class="actions">
+          <a class="button accent" href="/contact">Get early access</a>
+          <a class="button ghost" href="#how">See how a ride works</a>
+        </p>
+        <p class="hero-note">Android only, India first. Not available to download yet.</p>
       </div>
-      <p class="split-note reveal">Not sure? Choose private. Anyone you give the code to can pass it on; the host can remove a participant.</p>
     </div>
+    <RideStage />
   </section>
 
-  <section class="band shell safety" aria-labelledby="safety-title">
-    <header class="safety-head reveal">
-      <p class="kicker">Privacy and safety</p>
-      <h2 id="safety-title" class="display">Your location is <em>yours.</em></h2>
-      <p class="lead">Plain statements about what the app does, including its limits.</p>
-      <p><a class="arrow" href="/privacy.html">Read the privacy policy</a></p>
+  <section id="how" class="band shell how" aria-labelledby="how-title">
+    <header>
+      <h2 id="how-title">How a ride works</h2>
+      <p class="lead">One person hosts. Everyone else needs the app and a code.</p>
+      <p class="after"><a class="arrow" href="/features/group-rides">Group rides in detail</a> <a class="arrow" href="/features/live-map">Live map in detail</a></p>
     </header>
-    <ol class="rules">
-      <li class="reveal"><h3>You choose how long</h3><p>Share with chosen friends for 1 hour, 8 hours or until you stop. Stop for everyone, or for one friend.</p></li>
-      <li class="reveal"><h3>You can see it running</h3><p>The app shows a banner while you share. It also runs an Android location notification; on Android 13 and later, allow notifications for RIDEX to see it.</p></li>
-      <li class="reveal"><h3>Recordings stay with you</h3><p>Recorded rides and your garage are stored on your phone, not on our server.</p></li>
-      <li class="reveal"><h3>Photos keep their metadata</h3><p>Our server does not remove metadata from the photos you post. Strip location data first if you do not want to share it.</p></li>
-      <li class="reveal"><h3>The road comes first</h3><p>Never handle your phone while moving. RIDEX is not an emergency service: in India, dial 112.</p></li>
-    </ol>
+    <Steps steps={steps} />
   </section>
 
-  <section class="band faq" aria-labelledby="faq-title">
-    <div class="shell faq-grid">
-      <header class="reveal">
-        <p class="kicker">Questions</p>
-        <h2 id="faq-title" class="display">Before you <em>roll out.</em></h2>
-        <p><a class="arrow" href="/contact.html">Ask us something else</a></p>
+  <section class="more" aria-labelledby="more-title">
+    <div class="photo-band">
+      <picture>
+        <source media="(max-width: 47.99rem)" srcset={band.tall.src} width={band.tall.width} height={band.tall.height}>
+        <img src={band.wide.src} srcset={`${band.wideSmall.src} ${band.wideSmall.width}w, ${band.wide.src} ${band.wide.width}w`} sizes="100vw" width={band.wide.width} height={band.wide.height} alt={band.alt} loading="lazy" decoding="async">
+      </picture>
+      <header class="shell">
+        <h2 id="more-title">Also in the app</h2>
+        <p class="lead">For the rides you do alone, and the people you do them with.</p>
       </header>
-      <div class="accordion">
-        {faq.map(([q, a], i) => (
-          <details name="faq" open={i === 0}>
-            <summary>{q}</summary>
-            <p>{a}</p>
-          </details>
-        ))}
+    </div>
+    <div class="shell">
+      <div class="panels">
+        <article class="panel panel-tall" data-in="panel" data-route-demo>
+          <div class="panel-copy">
+            <h3><a class="cover" href="/features/ride-recording">Record the road you rode</a></h3>
+            <p>Route, distance, time, average and top speed, with the route coloured by speed. Replay it on the map or export it as JSON.</p>
+            <RouteButton />
+          </div>
+          <AppScreen kind="ride-recording" />
+        </article>
+        <article class="panel" data-in="panel">
+          <div class="panel-copy">
+            <h3><a class="cover" href="/features/live-map">Share your location, for a set time</a></h3>
+            <p>No ride needed. Pick the friends who may see you and when it stops.</p>
+          </div>
+          <AppCard kind="sharing" />
+        </article>
+        <article class="panel panel-feed" data-in="panel">
+          <div class="panel-copy">
+            <h3><a class="cover" href="/features/community">Keep up with your riding friends</a></h3>
+            <p>Add people by username, post up to four photos, like and comment.</p>
+          </div>
+          <AppScreen kind="community" />
+        </article>
+      </div>
+      <p class="fine">Screens are drawn from the app, which calls a ride a “Drive”. Names, posts and figures are examples.</p>
+    </div>
+  </section>
+
+  <section class="band shell" aria-labelledby="visibility-title">
+    <header class="sec-head" data-in="rise">
+      <h2 id="visibility-title">Public or private</h2>
+      <p class="lead">Both need the code to join. The difference is who can find the ride and see who is on it.</p>
+    </header>
+    <div class="compare" role="region" aria-labelledby="visibility-title" tabindex="0">
+      <table>
+        <thead><tr><td></td><th scope="col">Public ride</th><th scope="col">Private ride</th></tr></thead>
+        <tbody>{visibility.map(([name, open, closed]) => <tr data-in="row"><th scope="row">{name}</th><td>{open}</td><td>{closed}</td></tr>)}</tbody>
+      </table>
+    </div>
+    <p class="fine">Not sure? Choose private. Anyone you give the code to can pass it on; the host can remove a participant.</p>
+  </section>
+
+  <section class="band trust" aria-labelledby="trust-title">
+    <div class="shell">
+      <header class="sec-head" data-in="rise">
+        <h2 id="trust-title">What to know before you share a location</h2>
+        <p class="lead">What the app does with it, and what the app does not do. <a href="/privacy">Read the privacy policy (draft)</a></p>
+      </header>
+      <div class="trust-grid">
+        <div><h3>You stay in control</h3><dl>{control.map(([name, text]) => <div data-in="row"><dt>{name}</dt><dd>{text}</dd></div>)}</dl></div>
+        <div><h3>Not in RIDEX</h3><dl>{limits.map(([name, text]) => <div data-in="row"><dt>{name}</dt><dd>{text}</dd></div>)}</dl></div>
       </div>
     </div>
   </section>
 
-  <section class="band shell" aria-labelledby="blog-title">
-    <header class="sec-head reveal">
-      <p class="kicker">Journal</p>
-      <h2 id="blog-title" class="display">Notes from <em>the road.</em></h2>
+  <section class="band shell faq" aria-labelledby="faq-title">
+    <header data-in="rise">
+      <h2 id="faq-title">Questions</h2>
+      <p><a class="arrow" href="/contact">Ask us something else</a></p>
+    </header>
+    <div class="accordion">
+      {faq.map(([q, a], i) => <details name="faq" open={i === 0} data-in="row"><summary>{q}</summary><p>{a}</p></details>)}
+    </div>
+  </section>
+
+  <section class="band shell ruled" aria-labelledby="blog-title">
+    <header class="sec-head" data-in="rise">
+      <h2 id="blog-title">From the journal</h2>
+      <p class="lead">Practical guides for riding and driving together in India.</p>
     </header>
     <PostList posts={posts} />
   </section>
 
   <Cta />
-
-  <script>
-    // The 3D scene is extra: skipped when data saving is on; a still frame when motion is reduced.
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (!connection?.saveData) {
-      addEventListener('load', () => {
-        import('../scripts/hero3d.js')
-          .then((m) => m.start(document.querySelector('.drive'), matchMedia('(prefers-reduced-motion: reduce)').matches))
-          .catch((err) => console.warn('3D scene unavailable, keeping the illustration', err.message));
-      });
-    }
-  </script>
 </Base>

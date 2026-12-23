@@ -1,13 +1,14 @@
 ---
-import Contours from './Contours.astro';
-const { kicker, title, em, lead, seed = 3 } = Astro.props;
+const { title, lead } = Astro.props;
 ---
 <div class="page-head">
-  <Contours seed={seed} />
   <div class="shell">
-    <p class="kicker">{kicker}</p>
-    <h1 class="display">{title}{em && <> <em>{em}</em></>}</h1>
-    {lead && <p class="lead">{lead}</p>}
-    <slot />
+    <div>
+      <slot name="above" />
+      <h1>{title}</h1>
+      {lead && <p class="lead">{lead}</p>}
+      <slot />
+    </div>
+    <slot name="art" />
   </div>
 </div>

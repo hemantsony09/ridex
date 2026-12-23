@@ -1,0 +1,31 @@
+---
+// One example ride shown twice: vehicles on the road, markers on the phone. Branches and shade lie
+// over the traffic (.ride-over), so vehicles pass beneath them. The markup is a finished
+// still picture; src/scripts/ride.js sets it in motion.
+import LiveMapPhone from './LiveMapPhone.astro';
+import Vehicle from './Vehicle.astro';
+import Beam from './Beam.astro';
+import { ROAD, rideAt } from '../data/ride.mjs';
+const { riders, caption } = rideAt(0);
+const at = (r) => `translate(${r.x.toFixed(1)} ${r.y.toFixed(1)}) rotate(${r.angle.toFixed(1)})`;
+const box = `0 0 ${ROAD.width} ${ROAD.view}`;
+---
+<figure class="ride">
+  <div class="ride-window" aria-hidden="true">
+    <div class="ride-cam">
+      <div class="ride-road"></div>
+      <svg class="ride-traffic" viewBox={box} focusable="false">{riders.map((r) => <g data-vehicle={r.id} transform={at(r)}><Vehicle look={r.id} /></g>)}</svg>
+      <svg class="ride-traffic beams dusk" viewBox={box} focusable="false">{riders.map((r) => <g data-lights={r.id} transform={at(r)}><Beam kind={r.kind} /></g>)}</svg>
+      <div class="ride-over"></div>
+    </div>
+  </div>
+  <LiveMapPhone />
+  <figcaption class="ride-bar">
+    <span class="ride-caption">{caption}</span>
+    <small>An example ride, sped up. The phone is drawn from the app’s live map screen, not a screenshot.</small>
+  </figcaption>
+</figure>
+<script>
+  import { start } from '../scripts/ride.js';
+  document.querySelectorAll('.ride').forEach((el) => start(el));
+</script>

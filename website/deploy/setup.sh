@@ -108,8 +108,18 @@ add_header Content-Security-Policy "default-src 'self'; object-src 'none'; base-
 add_header Strict-Transport-Security "max-age=31536000" always;
 add_header X-Content-Type-Options "nosniff" always;
 
+# Pages are name.html on disk and /name in links. Old .html links and stray final slashes move there.
+if (\$request_uri ~ "^/index\.html(\?|\$)") {
+    return 301 /\$is_args\$args;
+}
+if (\$request_uri ~ "^/(\w[\w/-]*?)(\.html|/)(\?|\$)") {
+    return 301 /\$1\$is_args\$args;
+}
 location / {
-    try_files \$uri \$uri/ =404;
+    try_files \$uri \$uri.html =404;
+}
+location = / {
+    try_files /index.html =404;
 }
 
 # Hidden files are never served (certificate checks under .well-known still are).
@@ -118,7 +128,7 @@ location ~ /\.(?!well-known) {
 }
 
 # Pages of the removed website login.
-location ~ ^/(signin|signup|account)\.html\$ {
+location ~ ^/(signin|signup|account)\$ {
     return 301 /;
 }
 

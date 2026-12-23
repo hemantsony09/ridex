@@ -1,18 +1,16 @@
 ---
 import PostArt from './PostArt.astro';
 import { readingTime } from '../data/posts.js';
-const { posts, heading = 'h3', lead = true } = Astro.props;
+const { posts, heading = 'h3' } = Astro.props;
 const H = heading;
 ---
-<ul class:list={['journal', { 'journal-lead': lead }]}>
+<ul class="journal">
   {posts.map((p) => (
-    <li class="story reveal">
+    <li class="story" data-in="story">
       {p.data.cover ? <img class="art" src={p.data.cover} alt={p.data.coverAlt ?? ''} loading="lazy"> : <PostArt order={p.art} />}
-      <div>
-        <p class="kicker">{p.data.tag} · {readingTime(p)}</p>
-        <H class="story-title"><a class="cover" href={`/blog/${p.id}.html`}>{p.data.title}</a></H>
-        <p>{p.data.description}</p>
-      </div>
+      <p class="meta">{p.data.tag} · {readingTime(p)}</p>
+      <H class="story-title"><a class="cover" href={`/blog/${p.id}`}>{p.data.title}</a></H>
+      <p>{p.data.description}</p>
     </li>
   ))}
 </ul>

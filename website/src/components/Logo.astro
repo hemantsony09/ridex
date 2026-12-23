@@ -1,6 +1,6 @@
 ---
 import { lockup } from '../data/brand.mjs';
-// onDark: the header, footer and green panels are green in both themes.
+// Takes the text colour of whatever it sits on.
 const { width = 140 } = Astro.props;
 ---
-<svg class="logo" width={width} height={Math.round(width * 0.31)} viewBox="0 0 400 124" role="img" aria-label="RIDEX" set:html={lockup('#F3EEE2')} />
+<svg class="logo" width={width} height={Math.round(width * 0.31)} viewBox="0 0 400 124" role="img" aria-label="RIDEX" set:html={lockup('currentColor')} />

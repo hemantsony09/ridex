@@ -1,0 +1,20 @@
+---
+// The end of every page: one landscape at dusk that the early-access section and the footer both stand
+// in. The camera travels with the group, and the ground repeats exactly, so the loop has no seam.
+// Still until src/scripts/convoy.js starts it.
+import Vehicle from './Vehicle.astro';
+import Beam from './Beam.astro';
+// India drives on the left: heading right, that is the upper lane. Units of 5 cm.
+const group = [['kabir', 'car', 850, 531], ['you', 'bike', 655, 526], ['meera', 'car', 455, 532], ['dev', 'bike', 270, 535]];
+const place = (x, y) => `translate(${x} ${y}) rotate(90)`;
+---
+<div class="convoy-road" aria-hidden="true">
+  <div class="convoy-cam">
+    <div class="convoy-ground"></div>
+    <svg class="convoy-group" viewBox="0 0 1100 1100" focusable="false">{group.map(([look, , x, y]) => <g class="sway"><g transform={place(x, y)}><Vehicle look={look} night /></g></g>)}</svg>
+    <svg class="convoy-oncoming" viewBox="0 0 400 1100" focusable="false"><g transform="translate(200 589) rotate(-90)"><Vehicle look="other" night /></g></svg>
+    <svg class="convoy-group beams" viewBox="0 0 1100 1100" focusable="false">{group.map(([, kind, x, y]) => <g class="sway"><g transform={place(x, y)}><Beam kind={kind} /></g></g>)}</svg>
+    <svg class="convoy-oncoming beams" viewBox="0 0 400 1100" focusable="false"><g transform="translate(200 589) rotate(-90)"><Beam kind="car" /></g></svg>
+    <div class="convoy-over"></div>
+  </div>
+</div>

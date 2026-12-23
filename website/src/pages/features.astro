@@ -1,13 +1,29 @@
 ---
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
-import FeatureRows from '../components/FeatureRows.astro';
+import AppScreen from '../components/AppScreen.astro';
+import RouteButton from '../components/RouteButton.astro';
 import Cta from '../components/Cta.astro';
+import { features } from '../data/features.js';
 ---
-<Base page="features" title="RIDEX Features: Group Rides, Live Map, Feed and Recording" description="What the RIDEX Android app does today: group rides with join codes, a live map, location sharing, friends, a feed, profiles, ride recording, replay and a car garage." path="/features.html" crumbs={[['Features', '/features.html']]}>
-  <PageHead kicker="The machinery" title="What it does" em="today." lead="What the Android app does today, for people who ride and drive in groups." seed={1} />
-  <section class="band shell" aria-label="All features">
-    <FeatureRows heading="h2" />
-  </section>
+<Base page="features" title="RIDEX Features: Group Rides, Live Map, Feed and Recording" description="What the RIDEX Android app does today: group rides with join codes, a live map, location sharing, friends, a feed, profiles, ride recording, replay and a car garage." path="/features" crumbs={[['Features', '/features']]}>
+  <PageHead title="What the app does today" lead="Everything listed here is in the current Android app." />
+  <div class="band shell">
+    <ul class="parts">
+      {features.map((f) => (
+        <li class="part" data-route-demo={f.slug === 'ride-recording' || undefined}>
+          <div class="plate" data-in="panel"><AppScreen kind={f.slug} /></div>
+          <div data-in="rise">
+            <h2>{f.title}</h2>
+            <p class="lead">{f.lead}</p>
+            <ul class="topics">{f.sections.map(([name]) => <li>{name}</li>)}</ul>
+            {f.slug === 'ride-recording' && <RouteButton />}
+            <p><a class="arrow" href={`/features/${f.slug}`}>{f.title}: the details</a></p>
+          </div>
+        </li>
+      ))}
+    </ul>
+    <p class="fine">Screens are drawn from the app, which calls a ride a “Drive”. Names, posts and figures are examples.</p>
+  </div>
   <Cta />
 </Base>

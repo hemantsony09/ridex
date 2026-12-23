@@ -1,12 +1,12 @@
 ---
-// One original cover per article, from the roadbook vocabulary.
-import Contours from './Contours.astro';
-import Tulip from './Tulip.astro';
-const { order } = Astro.props;
-const kind = ['start', 'junction', 'straight'][(order - 1) % 3];
+// A photo for articles without a picture of their own. `lead` is for the article's own page: larger,
+// described and loaded at once. In lists it is decoration beside the title.
+import { covers } from '../data/photos.js';
+const { order, lead = false } = Astro.props;
+const p = covers[(order - 1) % covers.length];
+const srcset = `${p.small.src} ${p.small.width}w, ${p.image.src} ${p.image.width}w`;
+const size = { width: p.image.width, height: p.image.height };
 ---
-<div class={`art art-${(order - 1) % 3}`} aria-hidden="true">
-  <Contours seed={order * 2} />
-  <Tulip kind={kind} />
-  <span>{String(order).padStart(2, '0')}</span>
-</div>
+{lead ? (
+  <img class="art" src={p.image.src} srcset={srcset} sizes="(max-width: 61.99rem) 92vw, 34rem" {...size} alt={p.alt} fetchpriority="high">
+) : <img class="art" src={p.small.src} srcset={srcset} sizes="(max-width: 47.99rem) 92vw, 26rem" {...size} alt="" loading="lazy" decoding="async">}

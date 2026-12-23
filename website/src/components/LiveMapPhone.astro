@@ -1,0 +1,50 @@
+---
+// Drawn from mobile/lib/features/rides/presentation/live_ride_map_screen.dart.
+import Phone from './Phone.astro';
+import { rideAt } from '../data/ride.mjs';
+import map from '../images/scene/map-lake.webp';
+const { riders } = rideAt(0);
+const colour = { kabir: '#FF9F0A', you: '#30B0C7', meera: '#5E5CE6', dev: '#34A853' };
+const ROW = 46;
+// The app lists the host first, then everyone else by name.
+const listed = ['kabir', 'you', 'dev', 'meera'].map((id) => riders.find((r) => r.id === id));
+const label = 'Drawing of the live map in the RIDEX app. Four markers, Kabir, You, Meera and Dev, on the road around Kodaikanal lake. A list below shows each rider’s status and distance from the host.';
+---
+<Phone label={label} class="live-phone">
+  <image href={map.src} width="284" height="372" preserveAspectRatio="xMidYMin slice" />
+  {/* All the name tags lie under all the markers, so a tag never hides another rider. */}
+  {[...riders].reverse().map((r) => (
+    <g data-tag={r.id} transform={`translate(${r.pin.x.toFixed(1)} ${r.pin.y.toFixed(1)})`}>
+      <g transform="translate(17 -7)"><rect width={r.name.length * 6 + 9} height="14" rx="6" fill="#fff" opacity=".94" /><text x="4.5" y="10.3" class="a-name">{r.name}</text></g>
+    </g>
+  ))}
+  {[...riders].reverse().map((r) => (
+    <g data-pin={r.id} transform={`translate(${r.pin.x.toFixed(1)} ${r.pin.y.toFixed(1)})`}>
+      <circle r="14.5" cy="1.5" fill="#000" opacity=".18" />
+      <circle r="13.5" fill={r.host ? '#E53935' : '#007AFF'} /><circle r="11.5" fill={colour[r.id]} />
+      <text y="4" class="a-pin">{r.id === 'you' ? 'A' : r.name[0]}</text>
+    </g>
+  ))}
+  <g transform="translate(9 32)">
+    <circle cx="17" cy="19" r="17" fill="#fff" /><path d="M20 12l-7 7 7 7" fill="none" stroke="#E53935" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="42" width="182" height="44" rx="17" fill="#fff" opacity=".96" />
+    <text x="53" y="18" class="a-h">Sunday lake loop</text>
+    <rect x="53" y="24" width="38" height="14" rx="7" fill="#FFE0DF" /><circle cx="61" cy="31" r="2.5" fill="#E53935" /><text x="67" y="34.5" class="a-pill">LIVE</text>
+    <circle cx="249" cy="19" r="17" fill="#fff" />
+    <g fill="#E53935"><circle cx="245" cy="15.5" r="3.4" /><path d="M238.5 26q0-6 6.5-6t6.5 6z" /><circle cx="254" cy="16" r="2.8" opacity=".6" /><path d="M253 26q0-3.5-1.5-5.3 7.5-1.7 8 5.3z" opacity=".6" /></g>
+  </g>
+  <g transform="translate(6 333)"><rect width="85" height="14" rx="5" fill="#fff" opacity=".8" /><text x="5" y="10" class="a-osm">© OpenStreetMap</text></g>
+  <rect y="352" width="284" height="260" rx="13" fill="#F2F2F7" />
+  <rect x="129" y="359" width="26" height="4" rx="2" fill="#C5C5C9" />
+  <text x="26" y="384" class="a-cap">DRIVERS (4)</text>
+  <rect x="14" y="391" width="256" height={ROW * 4} rx="10" fill="#fff" />
+  {listed.map((r, i) => (
+    <g transform={`translate(14 ${391 + i * ROW})`}>
+      {i > 0 && <path d="M46 0H256" stroke="#D9D9DD" stroke-width=".7" />}
+      <circle cx="24" cy={ROW / 2} r="13" fill={colour[r.id]} /><text x="24" y={ROW / 2 + 4} class="a-pin">{r.id === 'you' ? 'A' : r.name[0]}</text>
+      <text x="46" y="20" class="a-t">{r.id === 'you' ? 'Arjun (You)' : r.name}</text>
+      <text x="46" y="34" class="a-s" data-detail={r.id}>{r.detail}</text>
+      {r.host && <g><rect x="208" y="9" width="36" height="16" rx="8" fill="#FBE2E1" /><text x="226" y="20.5" class="a-pill mid">Host</text></g>}
+    </g>
+  ))}
+</Phone>

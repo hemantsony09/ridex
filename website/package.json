@@ -13,8 +13,7 @@
     "@astrojs/markdown-satteri": "0.4.3",
     "@fontsource/inter": "^5.3.2",
     "@fontsource/jost": "^5.3.1",
-    "astro": "^7.3.8",
-    "three": "^0.188.0"
+    "astro": "^7.3.8"
   },
   "devDependencies": {
     "@fontsource-variable/material-symbols-outlined": "5.3.13",

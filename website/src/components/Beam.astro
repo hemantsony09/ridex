@@ -1,0 +1,9 @@
+---
+// The light a vehicle throws on the ground, in the same units and position as Vehicle. The picture is
+// clear where there is none; .beams blends it so that the road's own surface is what lights up.
+import car from '../images/scene/beam-car.webp';
+import bike from '../images/scene/beam-bike.webp';
+const { kind } = Astro.props;
+const box = kind === 'car' ? { href: car.src, x: -120, y: -290, width: 240, height: 400 } : { href: bike.src, x: -100, y: -230, width: 200, height: 320 };
+---
+<image {...box} />
