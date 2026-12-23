@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>RIDEX editor</title>
+  <link rel="stylesheet" href="/assets/app.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <nav aria-label="Sections">
+      <button type="button" data-view="posts">Posts</button>
+      <button type="button" data-view="pages">Page search settings</button>
+      <button type="button" data-view="robots">Search engine access</button>
+      <button type="button" id="logout">Sign out</button>
+    </nav>
+    <p id="message" role="status"></p>
+  </header>
+  <main>
+    <section id="posts">
+      <h1>Posts</h1>
+      <button type="button" id="new-post">New post</button>
+      <ul id="post-list"></ul>
+    </section>
+
+    <section id="editor" hidden>
+      <h1>Edit post</h1>
+      <form id="post-form">
+        <label>Title <input name="title" required maxlength="200"></label>
+        <label>Web address: /blog/ <input name="slug" required maxlength="100" pattern="[a-z0-9\-]+"></label>
+        <label>Short summary <textarea name="description" rows="2" required maxlength="500"></textarea></label>
+        <label>Topic <input name="tag" required maxlength="40"></label>
+        <label>Status <select name="status"><option value="draft">Draft (hidden)</option><option value="published">Published</option></select></label>
+        <label>Publish date <input type="date" name="published_on" required></label>
+        <label>Updated on <input type="date" name="updated_on"></label>
+        <label>Position on the same day <input type="number" name="position" min="0" step="1"></label>
+        <fieldset>
+          <legend>Pictures</legend>
+          <label>Upload a picture <input type="file" id="upload" accept="image/jpeg,image/png,image/webp"></label>
+          <label>Uploaded pictures <select id="images"></select></label>
+          <button type="button" id="insert-image">Insert into article</button>
+          <button type="button" id="use-cover">Use as cover</button>
+          <label>Cover picture <input name="cover"></label>
+          <label>Cover picture description <input name="cover_alt" maxlength="300"></label>
+        </fieldset>
+        <label>Article (Markdown, no HTML) <textarea name="body" rows="20"></textarea></label>
+        <button type="button" id="preview-button">Preview</button>
+        <div id="preview" aria-label="Preview"></div>
+        <label>Search result title <input name="seo_title" maxlength="200"></label>
+        <label>Search result description <textarea name="seo_description" rows="2" maxlength="500"></textarea></label>
+        <label class="check"><input type="checkbox" name="noindex"> Hide from search engines</label>
+        <label>Schema (advanced JSON-LD) <textarea name="schema" rows="4"></textarea></label>
+        <button>Save</button>
+      </form>
+    </section>
+
+    <section id="pages" hidden>
+      <h1>Page search settings</h1>
+      <p>Leave a box empty to keep the page's own text.</p>
+      <label>Page <select id="page-select"></select></label>
+      <form id="page-form">
+        <label>Search result title <input name="title" maxlength="200"></label>
+        <label>Search result description <textarea name="description" rows="3" maxlength="500"></textarea></label>
+        <label class="check"><input type="checkbox" name="noindex"> Hide from search engines</label>
+        <label>Schema (advanced JSON-LD) <textarea name="schema" rows="6"></textarea></label>
+        <button>Save</button>
+      </form>
+    </section>
+
+    <section id="robots" hidden>
+      <h1>Search engine access</h1>
+      <p>The private /api/ area is always blocked. One address per line, starting with /.</p>
+      <form id="robots-form">
+        <div id="rules"></div>
+        <button type="button" id="add-rule">Add a rule</button>
+        <button>Save</button>
+      </form>
+    </section>
+  </main>
+  <template id="rule">
+    <fieldset>
+      <legend>Rule</legend>
+      <label>Robot name (* means all) <input name="userAgent" required maxlength="60"></label>
+      <label>Allowed addresses <textarea name="allow" rows="2"></textarea></label>
+      <label>Blocked addresses <textarea name="disallow" rows="2"></textarea></label>
+      <button type="button" class="remove">Remove rule</button>
+    </fieldset>
+  </template>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sign in | RIDEX editor</title>
+  <link rel="stylesheet" href="/assets/app.css">
+  <script src="/assets/login.js" defer></script>
+</head>
+<body>
+  <main class="narrow">
+    <h1>RIDEX website editor</h1>
+    <form id="login" method="post" action="/login">
+      <label>Password <input type="password" name="password" autocomplete="current-password" required autofocus></label>
+      <button>Sign in</button>
+    </form>
+    <p id="message" role="alert"></p>
+  </main>
+</body>
+</html>

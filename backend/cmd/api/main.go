@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lakhansoni126/ridex/backend/internal/cms"
 	"github.com/lakhansoni126/ridex/backend/internal/config"
 	"github.com/lakhansoni126/ridex/backend/internal/db"
 	"github.com/lakhansoni126/ridex/backend/internal/handler"
@@ -87,6 +88,15 @@ func main() {
 		MaxHeaderBytes: 1 << 20,
 	}
 
+	// The website admin has its own listener. It is optional: a failure here
+	// is logged and the app API keeps running.
+	cmsSrv := cms.NewHTTPServer(pool, cfg.StorageRoot)
+	go func() {
+		if err := cmsSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("cms listener failed", "addr", cmsSrv.Addr, "err", err)
+		}
+	}()
+
 	errCh := make(chan error, 1)
 	go func() {
 		slog.Info("RideX API listening", "addr", cfg.Addr, "env", cfg.Env)
@@ -102,6 +112,9 @@ func main() {
 		slog.Info("shutting down")
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
+		if err := cmsSrv.Shutdown(shutdownCtx); err != nil {
+			slog.Error("cms shutdown failed", "err", err)
+		}
 		if err := srv.Shutdown(shutdownCtx); err != nil {
 			slog.Error("graceful shutdown failed", "err", err)
 		}
